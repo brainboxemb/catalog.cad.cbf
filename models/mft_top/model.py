@@ -29,22 +29,21 @@ from cbf import (
     Anchor,
     Axis,
     Box,
-    Circle,
     Circular,
     Cylinder,
     Edges,
     Linear,
     Outline,
     Plane,
-    Rectangle,
     Rectangular,
     Sketch,
+    Slot,
 )
 
 width, depth, thickness = 805, 555, 18
 pitch, columns, rows = 76, 9, 7
 bevel = 1  # at the top of the holes and the slots
-slot_width, slot_length = 24, 80  # the length is between the middles of the round ends
+slot_length, slot_width = 104, 24
 
 board = Box(width, depth, thickness, anchor=Anchor.BOTTOM)
 board = board.chamfer(30, Edges.along(board, Axis.Z))
@@ -75,9 +74,8 @@ holes = half.revolve(Axis.Y).pattern(grid)
 
 # Two slots in a row on each diagonal, from the first to the third place of the grid.
 with Sketch(Plane.XY) as outline:
-    ends = Circle(d=slot_width).pattern(Linear(2, x=slot_length, centered=True))
-    Rectangle(slot_length, slot_width) + ends
-along = slot_length / sqrt(2)
+    Slot(slot_length, slot_width)
+along = (slot_length - slot_width) / sqrt(2)  # between the middles of the round ends
 first = pitch + along / 2
 slot = outline.extrude(thickness + 2).rotate(z=45).at(first, first, -1)
 step = 2 * pitch - along
