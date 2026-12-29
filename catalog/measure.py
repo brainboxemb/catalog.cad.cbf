@@ -3,49 +3,96 @@
 Uses CBF as every user can: only through its public functions.
 
 ---
-architecture: [ARCH-FOLDER-01]
+architecture: [ARCH-FOLDER-01, ARCH-LOG-01]
 """
 
+import contextlib
+import json
+import shutil
+import time
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from cbf.backends import MitCad, SolidCraft
+from cbf.backends import Backend
 from cbf.errors import CbfError
 from cbf.forge import Forge
 
+from catalog import commands
+from catalog.log import log_to
 from catalog.models import Model
+from catalog.programs import PROGRAMS
 
-PROGRAMS = {"solidcraft": SolidCraft, "mitcad": MitCad}
 LENGTH_LIMIT = 0.0001  # mm
 VOLUME_LIMIT = 0.05  # mm3, unless the model gives another volume_limit
+RESULT = "result.json"
 
 
-def run(program: str, models: list[Model], output: Path) -> dict[str, dict[str, Any]]:
-    """Build the models in one session, and return what each measures.
+@dataclass
+class Result:
+    """What one program made of one model."""
 
-    The picture and the design files go to a folder in output for each model. A model
-    that the program refuses has a problem, and the next one goes on.
+    measured: dict[str, Any] = field(default_factory=dict)
+    problem: str = ""
+    seconds: float = 0
+    version: str = ""
+    """The version of the program."""
+
+
+def run(program: str, models: list[Model], folder: Path) -> dict[str, Result]:
+    """Build the models in one session, and return what came out of each.
+
+    A model that fails does not stop the others. Its result has a problem, and its
+    commands show what was said until then.
     """
+    backend = PROGRAMS[program]()
+    log = folder / f"{program}.jsonl"
     results = {}
-    with Forge(PROGRAMS[program]()) as forge:
+    with log_to(log, program), Forge(backend) as forge:
+        version = commands.version(log.read_text("utf-8"))
         for model in models:
+            target = folder / model.name / program
+            shutil.rmtree(target, ignore_errors=True)
+            target.mkdir(parents=True)
+            result = results[model.name] = Result(version=version)
+            before = log.stat().st_size
+            start = time.monotonic()
             try:
-                results[model.name] = _build(
-                    forge, model, output / model.name / program
-                )
-            except CbfError as error:
-                results[model.name] = {"problem": str(error)}
+                result.measured = _build(forge, model, target)
+            except Exception as error:  # A program can fail in any way; go on.
+                result.problem = str(error) or type(error).__name__
+            result.seconds = time.monotonic() - start
+            said = log.read_bytes()[before:].decode("utf-8")
+            (target / "commands.txt").write_text(commands.read(said), encoding="utf-8")
+            text = json.dumps(asdict(result), indent=1)
+            (target / RESULT).write_text(text, encoding="utf-8")
+            if result.problem:
+                _recover(backend)
     return results
 
 
+def _recover(backend: Backend) -> None:
+    """Start the program again when it does not answer after a failure."""
+    try:
+        backend.clear()
+    except Exception:  # It may have crashed, so nothing it says is certain.
+        with contextlib.suppress(Exception):
+            backend.stop()
+        backend.start()
+
+
+def read(folder: Path) -> Result:
+    """Return a result that was measured before, perhaps on another machine."""
+    return Result(**json.loads((folder / RESULT).read_text("utf-8")))
+
+
 def _build(forge: Forge, model: Model, folder: Path) -> dict[str, Any]:
-    folder.mkdir(parents=True, exist_ok=True)
     forge.build(forge.load_model(model.file))
     solids = forge.measure()
+    if not solids:
+        raise CbfError("Nothing is left of the model.")
     (folder / "picture.png").write_bytes(forge.picture())
     forge.save(folder / f"{model.name}.step")
-    if not solids:
-        return {"problem": "nothing is left of the model"}
     return {
         "solids": len(solids),
         "volume": sum(solid.volume for solid in solids),
@@ -54,22 +101,17 @@ def _build(forge: Forge, model: Model, folder: Path) -> dict[str, Any]:
     }
 
 
-def compare(model: Model, measured: dict[str, Any], slack: float = 0) -> list[str]:
-    """Return every difference between a measurement and the header of the model.
-
-    Slack is what the measurement may differ extra, because it was rounded.
-    """
-    if "problem" in measured:
-        return [measured["problem"]]
+def compare(model: Model, measured: dict[str, Any]) -> list[str]:
+    """Return every difference between a measurement and the header of the model."""
     expected = model.header["expected"]
     problems = []
     if measured["solids"] != expected["solids"]:
         problems.append(f"{measured['solids']} solids, not {expected['solids']}")
-    volume_limit = expected.get("volume_limit", VOLUME_LIMIT) + slack
+    volume_limit = expected.get("volume_limit", VOLUME_LIMIT)
     if abs(measured["volume"] - expected["volume"]) > volume_limit:
         problems.append(f"volume {measured['volume']}, not {expected['volume']} mm3")
     for corner in ("minimum", "maximum"):
         pairs = zip(measured[corner], expected[corner], strict=True)
-        if any(abs(one - two) > LENGTH_LIMIT + slack for one, two in pairs):
+        if any(abs(one - two) > LENGTH_LIMIT for one, two in pairs):
             problems.append(f"{corner} {measured[corner]}, not {expected[corner]}")
     return problems

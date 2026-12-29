@@ -35,11 +35,6 @@ class Model:
     def file(self) -> Path:
         return self.folder / "model.py"
 
-    @property
-    def record(self) -> Path:
-        """The measurements that we keep."""
-        return self.folder / "measured.yml"
-
 
 def find() -> list[Model]:
     """Return every model, by name."""

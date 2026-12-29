@@ -1,17 +1,27 @@
 name: Check
 
+# Every pull request is checked and measured, and its summary shows what changed.
+# After a merge, the output goes to build/main. By hand, it can also go to build/pr-N.
 on:
   pull_request:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Number of a pull request, to write build/pr-N; empty writes build/main
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.pull_request }}
   cancel-in-progress: true
+
+env:
+  # Empty is what GitHub chooses: the pull request, or main.
+  SOURCE: ${{ github.event_name == 'workflow_dispatch' && (inputs.pull_request && format('refs/pull/{0}/head', inputs.pull_request) || 'refs/heads/main') || '' }}
 
 jobs:
   fast:
@@ -19,6 +29,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SOURCE }}
       - uses: astral-sh/setup-uv@v10.4.2
       - run: |
           uv venv -q --python 3.12
@@ -38,6 +50,8 @@ jobs:
     container: ghcr.io/brainboxemb/cad-${{ matrix.cad }}:v0.3.17
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SOURCE }}
       - uses: astral-sh/setup-uv@v10.4.2
       - run: |
           uv venv -q --python 3.12
@@ -46,5 +60,50 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: models-${{ matrix.cad }}
-          path: build/
+          name: measured-${{ matrix.cad }}
+          path: build/measured/
+
+  output:
+    name: Make the output, and show what changed
+    needs: measure
+    # Also when a model failed, because then you want to see it.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SOURCE }}
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: measured-*
+          path: build/measured
+          merge-multiple: true
+      - run: |
+          uv venv -q --python 3.12
+          uv pip install -q -e .
+          .venv/bin/python -m catalog output
+          .venv/bin/python -m catalog changes | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: output
+          path: build/output/
+
+  # The only job that may write. It runs the code of the branch that you start from, and
+  # only reads the files of a pull request.
+  write:
+    name: Write the output branch
+    needs: [fast, measure, output]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: output
+          path: build/output
+      - env:
+          TARGET: ${{ inputs.pull_request && format('pr-{0}', inputs.pull_request) || 'main' }}
+        run: python3 -m catalog.branch build/output "$TARGET"
