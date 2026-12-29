@@ -1,8 +1,5 @@
 # License
 
-The same terms as in the CBPF catalog. They do not change the rights of others, such as the
-makers of the tutorials that a model follows.
-
 ## Models: CC BY-NC-SA 4.0
 
 Everything in `models/`, also the Python files, the pictures and the CAD files made from
