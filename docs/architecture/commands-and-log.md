@@ -23,9 +23,20 @@ differ for each run, and would hide the real differences.
 | Making the picture and the STEP file | left out | yes |
 | On GitHub | on the output branch | under Artifacts of every check |
 
-In the text, `>` is a command and `<` is its answer. Between the commands are also
-questions, such as `body_topology`: CBF asks which edges there are, to find the ones that the
-author chose.
+In the text, `>` is a command that builds something, and `<` is the answer. A question starts
+with `?` and is indented, so you can skip it:
+
+```
+> solid.cylinder {...}
+< {...}
+
+    ? body_topology {...}
+    < {...}
+```
+
+CBF asks such a question to find the edges that the author chose, for example. It changes
+nothing in the model. The list of questions is in `catalog/commands.py`; a command that is
+not in it is shown as building.
 
 Each program starts once, and builds all models in that session. A model that fails does not
 stop the others, and after a crash the program starts again, as in the `runner` of CBF. The

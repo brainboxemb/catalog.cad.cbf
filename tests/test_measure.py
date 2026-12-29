@@ -130,4 +130,5 @@ def test_all_models_use_one_session_and_a_failure_does_not_stop_them(
     assert problems == ["", "no", "", "the program is gone", ""]
     assert results["box4"].measured["volume"] == 5
     said = (tmp_path / "measured" / "box2" / "mitcad" / "commands.txt").read_text()
-    assert said == "> box 4 {}\n"
+    assert "> box 4 {}" in said
+    assert "box 2" not in said
