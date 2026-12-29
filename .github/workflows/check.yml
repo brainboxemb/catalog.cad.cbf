@@ -1,0 +1,50 @@
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fast:
+    name: Without CAD
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: |
+          uv venv -q --python 3.12
+          uv pip install -q -e '.[dev]'
+          .venv/bin/ruff check .
+          .venv/bin/ruff format --check .
+          .venv/bin/python -m pytest -q
+
+  measure:
+    name: Measure in ${{ matrix.cad }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cad: [solidcraft, mitcad]
+    # Keep this version equal to the one in the workflows of CBF.
+    container: ghcr.io/brainboxemb/cad-${{ matrix.cad }}:v0.3.17
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: |
+          uv venv -q --python 3.12
+          uv pip install -q -e .
+          .venv/bin/python -m catalog measure --cad ${{ matrix.cad }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: models-${{ matrix.cad }}
+          path: build/
