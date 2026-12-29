@@ -14,14 +14,13 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from cbf.backends import Backend
+from cbf.backends import Backend, Message
 from cbf.errors import CbfError
 from cbf.forge import Forge
 
 from catalog import commands
-from catalog.log import log_to
 from catalog.models import Model
-from catalog.programs import PROGRAMS
+from catalog.programs import PROGRAMS, version
 
 LENGTH_LIMIT = 0.0001  # mm
 VOLUME_LIMIT = 0.05  # mm3, unless the model gives another volume_limit
@@ -45,25 +44,28 @@ def run(program: str, models: list[Model], folder: Path) -> dict[str, Result]:
     A model that fails does not stop the others. Its result has a problem, and its
     commands show what was said until then.
     """
-    backend = PROGRAMS[program]()
-    log = folder / f"{program}.jsonl"
+    messages: list[Message] = []
+    backend = PROGRAMS[program](on_message=messages.append)
+    made_with = version(program)
     results = {}
-    with log_to(log, program), Forge(backend) as forge:
-        version = commands.version(log.read_text("utf-8"))
+    with Forge(backend) as forge:
         for model in models:
             target = folder / model.name / program
             shutil.rmtree(target, ignore_errors=True)
             target.mkdir(parents=True)
-            result = results[model.name] = Result(version=version)
-            before = log.stat().st_size
+            result = results[model.name] = Result(version=made_with)
+            messages.clear()
             start = time.monotonic()
             try:
                 result.measured = _build(forge, model, target)
             except Exception as error:  # A program can fail in any way; go on.
                 result.problem = str(error) or type(error).__name__
             result.seconds = time.monotonic() - start
-            said = log.read_bytes()[before:].decode("utf-8")
-            (target / "commands.txt").write_text(commands.read(said), encoding="utf-8")
+            for name, write in (
+                ("commands.txt", commands.write),
+                ("log.jsonl", commands.write_all),
+            ):
+                (target / name).write_text(write(messages), encoding="utf-8")
             text = json.dumps(asdict(result), indent=1)
             (target / RESULT).write_text(text, encoding="utf-8")
             if result.problem:
