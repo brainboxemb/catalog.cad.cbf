@@ -42,7 +42,7 @@ python -m catalog changes                         # what differs from build/main
 ## Add or change a model
 
 1. Start with an issue, and make a branch from `main` with its number in the name.
-2. Write `models/<name>/model.py`. Copy the header of another model and change it.
+2. Write `models/<name>/<name>.py`. Copy the header of another model and change it.
    [What the fields mean](docs/architecture/model-folder.md).
 3. Run `python -m catalog measure <name>`, then `output`, and look at the pictures.
 4. Turn the issue into the pull request.

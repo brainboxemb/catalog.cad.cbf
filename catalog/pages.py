@@ -139,7 +139,7 @@ def _overview(models: list[Model], results: Results, snapshot: dict[str, Any]) -
 def _page(model: Model, results: dict[str, Result], commit: str) -> str:
     header = model.header
     expected = header["expected"]
-    source = f"{CATALOG}/blob/{commit}/models/{model.name}/model.py"
+    source = f"{CATALOG}/blob/{commit}/models/{model.name}/{model.file.name}"
     pictures = [
         "refused" if result.problem else f"![{NAMES[p]}]({p}.png)"
         for p, result in results.items()
@@ -167,7 +167,7 @@ def _page(model: Model, results: dict[str, Result], commit: str) -> str:
         "",
         f"**Where the expected values come from.** {expected['reason']}",
         "",
-        f"- Model: [model.py]({source})",
+        f"- Model: [{model.file.name}]({source})",
         f"- Design: {header['source']}",
         "- All models: [overview](../README.md)",
     ]

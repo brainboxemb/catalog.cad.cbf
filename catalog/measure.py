@@ -19,7 +19,7 @@ from cbf.errors import CbfError
 from cbf.forge import Forge
 
 from catalog import commands
-from catalog.models import Model
+from catalog.models import MODELS, Model
 from catalog.programs import PROGRAMS, version
 
 LENGTH_LIMIT = 0.0001  # mm
@@ -48,7 +48,7 @@ def run(program: str, models: list[Model], folder: Path) -> dict[str, Result]:
     backend = PROGRAMS[program](on_message=messages.append)
     made_with = version(program)
     results = {}
-    with Forge(backend) as forge:
+    with Forge(backend, model_path=MODELS) as forge:
         for model in models:
             target = folder / model.name / program
             shutil.rmtree(target, ignore_errors=True)

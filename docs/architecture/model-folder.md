@@ -11,7 +11,7 @@ proven_by: [tests/test_models.py, tests/test_headers.py, tests/test_measure.py]
 expected values, tests and a build file. They repeated each other, and were a lot of work
 for a small part.
 
-**Choice.** You write `models/<name>/model.py`. Everything else is made from it, and goes to
+**Choice.** You write `models/<name>/<name>.py`. Everything else is made from it, and goes to
 [the output branch](output.md). The header of the file has these fields:
 
 | Field | What it says |
@@ -30,6 +30,10 @@ missing, choose the simplest way that works now, and write it in `waits_for_cbf`
 page of the output shows them all, so we know which models to change when CBF can do it.
 When it stops a model completely, make an issue in
 [the library](https://github.com/brainboxemb/lib.py.cad.cbf/issues).
+
+**A model can use another one.** The file has the name of the model, so `import star_knob` is ordinary
+Python. `models/` is the model path of CBF. `star_knob_luxury.py` is the star knob with one other
+setting, and does not repeat the code.
 
 **A volume for each program.** A tapped hole gets another bore in SolidCraft than in MitCAD.
 Then `volume` has a value for each, as in `{solidcraft: 7403906.1, mitcad: 7403970.8}`. Only
