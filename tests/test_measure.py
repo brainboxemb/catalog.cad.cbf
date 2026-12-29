@@ -27,7 +27,7 @@ def test_a_very_small_difference_is_fine():
     """
     measured = {**CUBE, "volume": 1000.01, "maximum": [10.00001, 10, 10]}
 
-    assert compare(MODEL, measured) == []
+    assert compare(MODEL, "mitcad", measured) == []
 
 
 @pytest.mark.parametrize(
@@ -43,7 +43,7 @@ def test_a_real_difference_is_named(change, word):
     """Changes one value at a time by more than its limit. Exactly that value must be
     reported, so that you know where to look.
     """
-    (problem,) = compare(MODEL, {**CUBE, **change})
+    (problem,) = compare(MODEL, "mitcad", {**CUBE, **change})
 
     assert word in problem
 
@@ -55,8 +55,19 @@ def test_a_model_can_have_its_own_volume_limit():
     measured = {**CUBE, "volume": 1000.08}
     wider = Model(Path("cube"), "A cube.", {"expected": {**CUBE, "volume_limit": 0.1}})
 
-    assert compare(MODEL, measured)
-    assert compare(wider, measured) == []
+    assert compare(MODEL, "mitcad", measured)
+    assert compare(wider, "mitcad", measured) == []
+
+
+def test_a_model_can_expect_another_volume_in_each_program():
+    """Gives the same volume for both programs, and a header that expects it only in
+    MitCAD. In SolidCraft it is wrong.
+    """
+    volumes = {"solidcraft": 990.0, "mitcad": 1000.0}
+    model = Model(Path("cube"), "A cube.", {"expected": {**CUBE, "volume": volumes}})
+
+    assert compare(model, "mitcad", CUBE) == []
+    assert compare(model, "solidcraft", CUBE)
 
 
 class Pretend(MitCad):

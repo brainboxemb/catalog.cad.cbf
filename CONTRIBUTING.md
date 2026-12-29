@@ -55,16 +55,18 @@ you are done.
 ## A new version of CBF
 
 The catalog uses [one fixed version](docs/architecture/fixed-version.md), so nothing happens
-by itself. To raise it, make a pull request of its own:
+by itself. To raise it, make a pull request:
 
 1. Change the commit of CBF in `pyproject.toml`. Does CBF use newer images of the CAD
-   programs, then change their version in `.github/workflows/check.yml` too.
+   programs, then change their version in `.github/workflows/check.yml` too. Does a model
+   no longer work, then change only what it needs. Make this a commit of its own.
 2. GitHub builds, measures and draws **every** model again.
 3. The summary shows the old and new versions, and what changed for each model. Is nothing
    different, then it says so. A wrong volume or size fails the check.
 4. After the merge `build/main` is made again, with new pictures and a new snapshot.
-5. Can CBF now do something that a model waited for? Change that model in a next pull
-   request, so that you can tell the two apart.
+5. Can CBF now do something that a model waited for? You may change that model in the same
+   pull request, but in a commit after the one that raises CBF. Measure after each commit, so
+   that you can tell whether a difference comes from CBF or from the model.
 
 ## Rules for the code
 

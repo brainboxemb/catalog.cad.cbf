@@ -35,6 +35,14 @@ class Model:
     def file(self) -> Path:
         return self.folder / "model.py"
 
+    def expected(self, program: str) -> dict[str, Any]:
+        """Return what we expect in one program; only the volume can differ."""
+        expected = self.header["expected"]
+        volume = expected["volume"]
+        if isinstance(volume, dict):
+            volume = volume[program]
+        return {**expected, "volume": volume}
+
 
 def find() -> list[Model]:
     """Return every model, by name."""

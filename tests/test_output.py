@@ -22,8 +22,8 @@ CUBE = {"solids": 1, "volume": 1000.0, "minimum": [0, 0, 0], "maximum": [10, 10,
 def make(tmp_path):
     """Make the output of one cube, and return its files."""
 
-    def run(volume=1000.0, commands="> box {}\n", problem=""):
-        expected = {**CUBE, "reason": "Calculated."}
+    def run(volume=1000.0, commands="> box {}\n", problem="", expects=1000.0):
+        expected = {**CUBE, "volume": expects, "reason": "Calculated."}
         header = {"title": "Cube", "source": "none", "expected": expected}
         model = Model(tmp_path / "cube", "A cube.", header)
         for program in PROGRAMS:
@@ -54,6 +54,14 @@ def repository(tmp_path):
     subprocess.run(["git", "init", "-q", folder], check=True)
     git(folder, "remote", "add", "origin", str(tmp_path / "origin"))
     return folder
+
+
+def test_a_page_shows_what_we_expect_in_each_program(make):
+    """Expects another volume in each program. The page must show both, by name."""
+    page = make(expects={"solidcraft": 990.0, "mitcad": 1000.0})["cube/README.md"]
+
+    assert "| Expected in SolidCraft | 1 | 990.000 |" in page.decode()
+    assert "| Expected in MitCAD | 1 | 1,000.000 |" in page.decode()
 
 
 def test_the_overview_shows_every_model_and_with_what_it_was_made(make):

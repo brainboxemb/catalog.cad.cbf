@@ -9,6 +9,7 @@ import re
 import pytest
 
 from catalog.models import ROOT, find, read_header
+from catalog.programs import PROGRAMS
 
 FILES = sorted(
     path for part in ("catalog", "tests") for path in ROOT.glob(f"{part}/*.py")
@@ -47,3 +48,5 @@ def test_a_model_has_a_complete_header(model):
         "maximum",
         "reason",
     }
+    volume = model.header["expected"]["volume"]
+    assert not isinstance(volume, dict) or volume.keys() == PROGRAMS.keys()
