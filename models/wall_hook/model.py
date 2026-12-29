@@ -53,7 +53,7 @@ with Sketch(Plane.XZ) as triangle:
 
 hook = front.extrude(thickness, centered=True)
 hook = hook.fillet(2, Edges.along())
-window = triangle.extrude(thickness, centered=True)
+window = triangle.extrude(through_all=True)
 access = Cylinder(d=8, h=26, axis=Axis.X, anchor=Anchor.LEFT).at(x=rib, z=17)
 
 model = hook - window - access

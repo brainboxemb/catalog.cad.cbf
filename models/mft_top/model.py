@@ -17,9 +17,8 @@ expected:
     Calculated from the sizes, apart from any CAD program: the board, minus four
     corners, 46 holes and eight slots with their chamfers, and four holes for inserts.
     The CBPF catalog expects the same volume for `simple_mft`.
-waits_for_cbf:
-  - A threaded hole. The four M8 holes in the underside are now plain holes of 6.8 mm.
 not_here_yet:
+  - The M8 thread of the four holes in the underside. They are plain holes of 6.8 mm.
   - The material, MDF.
 """
 
@@ -29,36 +28,31 @@ from cbf import (
     Anchor,
     Axis,
     Box,
-    Circle,
     Circular,
+    Countersink,
     Edges,
     Linear,
-    Rectangular,
     Sketch,
     Slot,
 )
 
 width, depth, thickness = 805, 555, 18
-pitch, columns, rows = 76, 9, 7
+pitch = 76  # nine holes along x and seven along y
 slot_length, slot_width = 104, 24
 
 board = Box(width, depth, thickness, anchor=Anchor.BOTTOM)
 board = board.chamfer(30, Edges.along(Axis.Z))
 
 # The slots take the places on the diagonals. The middle stays closed.
-diagonals = [
-    (column, row)
-    for column in range(columns)
-    for row in range(rows)
-    if abs(column - 4) == abs(row - 3) != 0
+middle = [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]
+places = [
+    (column * pitch, row * pitch)
+    for column in range(-4, 5)
+    for row in range(-3, 4)
+    if abs(column) != abs(row) and (column, row) not in middle
 ]
-middle = [(4, 2), (3, 3), (4, 3), (5, 3), (4, 4)]
-grid = Rectangular(
-    columns, rows, x=pitch, y=pitch, centered=True, skip=diagonals + middle
-)
-with Sketch(board.top) as round_hole:
-    Circle(d=20)
-holes = round_hole.extrude(-thickness).pattern(grid)
+# The countersink is the chamfer of 1 mm around every hole.
+model = board.hole(board.top, d=20, at=places, head=Countersink(22))
 
 # Two slots on a diagonal. The round ends of the first start around the first place of
 # the grid, and those of the second stop around the third place.
@@ -68,15 +62,10 @@ second = 3 * pitch - to_center
 pair = Linear(2, x=second - first, y=second - first)
 with Sketch(board.top) as two_slots:
     Slot(slot_length, slot_width).rotate(45).at(first, first).pattern(pair)
-slots = two_slots.extrude(-thickness).pattern(Circular(4))
+slots = two_slots.extrude(through_all=True).pattern(Circular(4))
+model = (model - slots).chamfer(1, Edges.between(board.top, slots.side))
 
 # For M8 inserts, 52 mm from the short sides and 136 mm from the long sides.
-corners = Rectangular(2, 2, x=width - 2 * 52, y=depth - 2 * 136, centered=True)
-with Sketch(board.bottom) as insert_holes:
-    Circle(d=6.8).pattern(corners)
-inserts = insert_holes.extrude(-10)
-
-model = board - holes - slots - inserts
-model = model.chamfer(
-    1, Edges.between(board.top, holes.side), Edges.between(board.top, slots.side)
-)
+x, y = width / 2 - 52, depth / 2 - 136
+corners = [(-x, -y), (x, -y), (-x, y), (x, y)]
+model = model.hole(board.bottom, d=6.8, at=corners, depth=10)
