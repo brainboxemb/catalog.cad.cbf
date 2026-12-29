@@ -20,7 +20,7 @@ carry was not tested.
 
 - Model: [model.py](model.py)
 - Design: [tutorial on YouTube](https://www.youtube.com/watch?v=u6nD9K8C_T0), and `wall_hook` in the CBPF catalog
-- Measured with CBF [`a251072`](https://github.com/brainboxemb/lib.py.cad.cbf/tree/a2510724c3bf6f54c95334977fb4b76367ecc35e)
+- Measured with CBF [`fc049ed`](https://github.com/brainboxemb/lib.py.cad.cbf/tree/fc049ede2f86d5f870a438a54875f78bd44b6e1b)
 
 ## Not here yet
 
