@@ -11,7 +11,8 @@ proven_by: [tests/test_models.py]
 could break without any change here, and nobody would know which change did it.
 
 **Choice.** `pyproject.toml` names one commit of CBF. That also fixes the version of the
-Python library of SolidCraft. We only raise it on purpose, in a pull request of its own.
+Python library of SolidCraft. We only raise it on purpose, in a commit of its own. Changes
+to models may be in the same pull request, as separate commits.
 [How to do that](../../CONTRIBUTING.md#a-new-version-of-cbf) is in CONTRIBUTING.md.
 
 **Limit.** The CAD programs on GitHub come from the images `cad-solidcraft` and
