@@ -17,8 +17,6 @@ expected:
     Measured in the CBPF catalog on the same knob, made separately with CadQuery 2.8.0.
     SolidCraft and MitCAD both measure 0.07 mm³ less, and agree with each other. The
     CBPF catalog accepted that difference, with a limit of 0.1 mm³ for this variant.
-waits_for_cbf:
-  - One model with a choice of finish. Now this file repeats the standard star knob.
 not_here_yet:
   - The technical drawing.
 """
