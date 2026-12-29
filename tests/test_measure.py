@@ -6,13 +6,11 @@ The numbers are made up, and the CAD program only pretends.
 architecture: [ARCH-FOLDER-01, ARCH-LOG-01]
 """
 
-import json
-import os
 from pathlib import Path
 from typing import ClassVar
 
 import pytest
-from cbf.backends import Command, Measurement, MitCad
+from cbf.backends import Command, Measurement, Message, MitCad
 from cbf.errors import BackendError
 
 from catalog import measure
@@ -66,13 +64,16 @@ class Pretend(MitCad):
 
     happened: ClassVar[list[str]] = []
 
+    def __init__(self, on_message):
+        super().__init__()
+        self.told = on_message
+
     def translate(self, node):
         return [Command("box", {"length": node.length})]
 
     def start(self):
         self.happened.append("start")
         self.running = True
-        Path(os.environ["CATALOG_LOG_FILE"]).touch()
 
     def stop(self):
         self.happened.append("stop")
@@ -84,9 +85,7 @@ class Pretend(MitCad):
     def send(self, commands):
         self.length = commands[0].params["length"]
         self.happened.append(f"box {self.length:g}")
-        question = {"id": 1, "method": f"box {self.length:g}"}
-        with open(os.environ["CATALOG_LOG_FILE"], "a", encoding="utf-8") as log:
-            log.write(json.dumps({"sent": json.dumps(question)}) + "\n")
+        self.told(Message("box", {"length": self.length}, {}, None, True))
         if self.length == 2:
             raise BackendError("no")
         if self.length == 3:
@@ -111,6 +110,7 @@ def test_all_models_use_one_session_and_a_failure_does_not_stop_them(
     each has only its own commands.
     """
     monkeypatch.setitem(measure.PROGRAMS, "mitcad", Pretend)
+    monkeypatch.setattr(measure, "version", lambda program: "1.2.3")
     monkeypatch.setattr(Pretend, "happened", [])
     models = []
     for number, length in enumerate([1, 2, 4, 3, 5]):
@@ -130,5 +130,5 @@ def test_all_models_use_one_session_and_a_failure_does_not_stop_them(
     assert problems == ["", "no", "", "the program is gone", ""]
     assert results["box4"].measured["volume"] == 5
     said = (tmp_path / "measured" / "box2" / "mitcad" / "commands.txt").read_text()
-    assert "> box 4 {}" in said
-    assert "box 2" not in said
+    assert '> box {"length": 4.0}' in said
+    assert said.count("box") == 1
