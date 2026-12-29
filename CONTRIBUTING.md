@@ -49,8 +49,8 @@ python -m catalog changes                         # what differs from build/main
 5. The summary of the check `Make the output` shows what changed for each model.
 
 To see the pages and pictures of a pull request on GitHub, start the workflow `Check` under
-Actions with the number of the pull request. It writes `build/pr-N`. Delete that branch when
-you are done.
+Actions with the number of the pull request. It writes `build/pr-N`. GitHub removes that
+branch, and the branch of the pull request itself, when it closes.
 
 ## A new version of CBF
 
