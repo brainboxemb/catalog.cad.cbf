@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 from catalog import branch, changes, measure, pages
+from catalog.measure import Result
 from catalog.models import ROOT, Model, find
 from catalog.programs import PROGRAMS
 
@@ -42,12 +43,14 @@ def main() -> int:
         return 1
     programs = list(PROGRAMS) if asked.cad == "all" else [asked.cad]
     # Build all of them, also after a failure.
-    good = [_measure(model, program) for model in models for program in programs]
+    good = []
+    for program in programs:
+        results = measure.run(program, models, MEASURED)
+        good += [_report(model, program, results[model.name]) for model in models]
     return 0 if all(good) else 1
 
 
-def _measure(model: Model, program: str) -> bool:
-    result = measure.run(program, model, MEASURED / model.name / program)
+def _report(model: Model, program: str, result: Result) -> bool:
     problems = [result.problem] if result.problem else []
     problems = problems or measure.compare(model, result.measured)
     word = "FAILED" if problems else "ok"

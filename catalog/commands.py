@@ -7,21 +7,30 @@ architecture: [ARCH-LOG-01]
 import hashlib
 import json
 import re
-from pathlib import Path
 from typing import Any
 
 LONGEST = 600
-TIMES = {"ms", "timing_ms"}
+NOT_STEADY = {"ms", "timing_ms", "document"}
+"""Times, and the number of the document: that depends on the models before it."""
 NOT_THE_MODEL = {"initialize", "screenshot", "model_render", "model_export"}
 NOT_THE_MODEL |= {"file.export_step"}
 """Messages that make no part of the model: hello, the picture and the files."""
 _OWN_FOLDER = re.compile(r"[^\"\s]*cbf-(?:solidcraft|mitcad)-[^/\\\"]+[/\\]*")
 
 
-def read(log: Path) -> tuple[str, str]:
-    """Return the commands with their answers, and the version of the program."""
-    lines, names, version = [], {}, ""
-    for entry in map(json.loads, log.read_text("utf-8").splitlines()):
+def version(log: str) -> str:
+    """Return the version of the program, from its answer to the first hello."""
+    for entry in map(json.loads, log.splitlines()):
+        answer = _message(entry.get("received", "")).get("result", {})
+        if "serverInfo" in answer:
+            return answer["serverInfo"]["version"]
+    return ""
+
+
+def read(log: str) -> str:
+    """Return the commands with their answers, from the part of a log for one model."""
+    lines, names = [], {}
+    for entry in map(json.loads, log.splitlines()):
         message = _message(entry.get("sent") or entry.get("received"))
         number = message.get("id")
         if number is None:
@@ -31,15 +40,14 @@ def read(log: Path) -> tuple[str, str]:
             if names[number] not in NOT_THE_MODEL:
                 lines += ["", f"> {names[number]} {_text(content)}"]
             continue
-        answer = message.get("result") or message.get("error") or {}
-        if names[number] == "initialize":
-            version = answer["serverInfo"]["version"]
-        elif names[number] not in NOT_THE_MODEL:
+        # An answer to a question of an earlier model has no name here.
+        if names.get(number, "initialize") not in NOT_THE_MODEL:
+            answer = message.get("result") or message.get("error") or {}
             failed = "error" in message or answer.get("isError")
             # The same answer is also in "content", as text.
             content = _shorten(_text(answer.get("structuredContent") or answer))
             lines.append(f"< {'ERROR ' if failed else ''}{content}")
-    return "\n".join(lines[1:]) + "\n", version
+    return "\n".join(lines[1:]) + "\n"
 
 
 def _message(line: str) -> dict[str, Any]:
@@ -73,7 +81,9 @@ def _text(content: Any) -> str:
 def _steady(value: Any) -> Any:
     """Leave out what differs for each run, and round away the noise."""
     if isinstance(value, dict):
-        return {key: _steady(item) for key, item in value.items() if key not in TIMES}
+        return {
+            key: _steady(item) for key, item in value.items() if key not in NOT_STEADY
+        }
     if isinstance(value, list):
         return [_steady(item) for item in value]
     return round(value, 6) + 0.0 if isinstance(value, float) else value

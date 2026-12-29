@@ -6,6 +6,7 @@ Uses CBF as every user can: only through its public functions.
 architecture: [ARCH-FOLDER-01, ARCH-LOG-01]
 """
 
+import contextlib
 import json
 import shutil
 import time
@@ -13,6 +14,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from cbf.backends import Backend
 from cbf.errors import CbfError
 from cbf.forge import Forge
 
@@ -23,8 +25,6 @@ from catalog.programs import PROGRAMS
 
 LENGTH_LIMIT = 0.0001  # mm
 VOLUME_LIMIT = 0.05  # mm3, unless the model gives another volume_limit
-
-
 RESULT = "result.json"
 
 
@@ -39,28 +39,46 @@ class Result:
     """The version of the program."""
 
 
-def run(program: str, model: Model, folder: Path) -> Result:
-    """Build a model in a session of its own, and return what came out of it.
+def run(program: str, models: list[Model], folder: Path) -> dict[str, Result]:
+    """Build the models in one session, and return what came out of each.
 
-    When the program refuses the model, the result has a problem, and the logs show
-    what was said until then.
+    A model that fails does not stop the others. Its result has a problem, and its
+    commands show what was said until then.
     """
-    shutil.rmtree(folder, ignore_errors=True)
-    folder.mkdir(parents=True)
-    result = Result()
-    log = folder / "log.jsonl"
-    start = time.monotonic()
+    backend = PROGRAMS[program]()
+    log = folder / f"{program}.jsonl"
+    results = {}
+    with log_to(log, program), Forge(backend) as forge:
+        version = commands.version(log.read_text("utf-8"))
+        for model in models:
+            target = folder / model.name / program
+            shutil.rmtree(target, ignore_errors=True)
+            target.mkdir(parents=True)
+            result = results[model.name] = Result(version=version)
+            before = log.stat().st_size
+            start = time.monotonic()
+            try:
+                result.measured = _build(forge, model, target)
+            except Exception as error:  # A program can fail in any way; go on.
+                result.problem = str(error) or type(error).__name__
+            result.seconds = time.monotonic() - start
+            said = log.read_bytes()[before:].decode("utf-8")
+            (target / "commands.txt").write_text(commands.read(said), encoding="utf-8")
+            text = json.dumps(asdict(result), indent=1)
+            (target / RESULT).write_text(text, encoding="utf-8")
+            if result.problem:
+                _recover(backend)
+    return results
+
+
+def _recover(backend: Backend) -> None:
+    """Start the program again when it does not answer after a failure."""
     try:
-        with log_to(log, program), Forge(PROGRAMS[program]()) as forge:
-            result.measured = _build(forge, model, folder)
-    except CbfError as error:
-        result.problem = str(error)
-    result.seconds = time.monotonic() - start
-    if log.exists():
-        text, result.version = commands.read(log)
-        (folder / "commands.txt").write_text(text, encoding="utf-8")
-    (folder / RESULT).write_text(json.dumps(asdict(result), indent=1), encoding="utf-8")
-    return result
+        backend.clear()
+    except Exception:  # It may have crashed, so nothing it says is certain.
+        with contextlib.suppress(Exception):
+            backend.stop()
+        backend.start()
 
 
 def read(folder: Path) -> Result:

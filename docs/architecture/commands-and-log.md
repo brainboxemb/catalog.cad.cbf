@@ -2,7 +2,7 @@
 id: ARCH-LOG-01
 title: We keep every command with its answer, the same in every run
 status: accepted
-proven_by: [tests/test_log.py]
+proven_by: [tests/test_log.py, tests/test_measure.py]
 ---
 
 # We keep every command with its answer, the same in every run
@@ -15,9 +15,9 @@ differ for each run, and would hide the real differences.
 
 | | Commands with answers | Raw log |
 | --- | --- | --- |
-| File | `<program>.txt` in [the output](output.md) | `build/measured/<name>/<program>/log.jsonl` |
+| File | `<program>.txt` in [the output](output.md) | `build/measured/<program>.jsonl`, all models of one session |
 | Good for | reading, and seeing what changed | finding out the last detail |
-| Times, temporary folders | left out | yes |
+| Times, temporary folders, document numbers | left out | yes |
 | Numbers | rounded to 0.000001 | as sent |
 | Long answers | cut off after 600 characters, with a code that changes when the rest does | complete |
 | Making the picture and the STEP file | left out | yes |
@@ -26,6 +26,11 @@ differ for each run, and would hide the real differences.
 In the text, `>` is a command and `<` is its answer. Between the commands are also
 questions, such as `body_topology`: CBF asks which edges there are, to find the ones that the
 author chose.
+
+Each program starts once, and builds all models in that session. A model that fails does not
+stop the others, and after a crash the program starts again, as in the `runner` of CBF. The
+text of a model has only its own part of the session, so a new model does not change the
+text of the others.
 
 ## How we talk to the programs
 
