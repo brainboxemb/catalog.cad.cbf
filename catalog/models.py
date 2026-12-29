@@ -14,6 +14,8 @@ from typing import Any
 import yaml
 
 ROOT = Path(__file__).parents[1]
+MODELS = ROOT / "models"
+"""Models can import each other from here; see ARCH-FOLDER-01."""
 _COMMIT = re.compile(r"lib\.py\.cad\.cbf/archive/([0-9a-f]{40})\.tar\.gz")
 
 
@@ -23,7 +25,7 @@ class Model:
 
     folder: Path
     summary: str
-    """The text at the top of model.py."""
+    """The text at the top of the file."""
     header: dict[str, Any]
     """The YAML below it; see docs/architecture/model-folder.md for the fields."""
 
@@ -33,7 +35,7 @@ class Model:
 
     @property
     def file(self) -> Path:
-        return self.folder / "model.py"
+        return file_in(self.folder)
 
     def expected(self, program: str) -> dict[str, Any]:
         """Return what we expect in one program; only the volume can differ."""
@@ -46,11 +48,17 @@ class Model:
 
 def find() -> list[Model]:
     """Return every model, by name."""
-    return [read(file.parent) for file in sorted(ROOT.glob("models/*/model.py"))]
+    folders = sorted(MODELS.iterdir())
+    return [read(folder) for folder in folders if file_in(folder).is_file()]
+
+
+def file_in(folder: Path) -> Path:
+    """Return the file of a model. It has the name of its folder."""
+    return folder / f"{folder.name}.py"
 
 
 def read(folder: Path) -> Model:
-    summary, header = read_header(folder / "model.py")
+    summary, header = read_header(file_in(folder))
     return Model(folder, summary, header)
 
 

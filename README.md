@@ -10,7 +10,7 @@ user would make them.
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): what the catalog is for, how to add a model, and what
   happens with a new version of CBF
-- [models/](models/): the sources, one `model.py` for each model
+- [models/](models/): the sources, a folder for each model
 - [docs/architecture/](docs/architecture/): the choices behind it
 
 [License](LICENSE.md): the models CC BY-NC-SA 4.0, the other code MIT.

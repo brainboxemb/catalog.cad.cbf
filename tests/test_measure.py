@@ -128,7 +128,7 @@ def test_all_models_use_one_session_and_a_failure_does_not_stop_them(
         folder = tmp_path / f"box{number}"
         folder.mkdir()
         text = f"from cbf import Box\n\nmodel = Box({length}, 1, 1)\n"
-        (folder / "model.py").write_text(text, "utf-8")
+        (folder / f"box{number}.py").write_text(text, "utf-8")
         models.append(Model(folder, "A box.", {}))
 
     results = measure.run("mitcad", models, tmp_path / "measured")
