@@ -14,7 +14,7 @@ from cbf.backends import Message
 
 LONGEST = 600
 NOT_STEADY = {"ms", "timing_ms", "document", "document_id"}
-"""Times, and the document: its number depends on the models before it, its id on the run."""
+"""Times, and which document it is: that differs for each run, or for each model."""
 NOT_THE_MODEL = {"screenshot", "model_render", "model_export", "file.export_step"}
 """Messages that make no part of the model: the picture and the files."""
 EXPLAINED = "# > builds something    ? only asks something    < is the answer"
