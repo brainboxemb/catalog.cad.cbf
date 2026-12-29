@@ -29,12 +29,10 @@ from cbf import (
     Anchor,
     Axis,
     Box,
+    Circle,
     Circular,
-    Cylinder,
     Edges,
     Linear,
-    Outline,
-    Plane,
     Rectangular,
     Sketch,
     Slot,
@@ -42,22 +40,10 @@ from cbf import (
 
 width, depth, thickness = 805, 555, 18
 pitch, columns, rows = 76, 9, 7
-bevel = 1  # at the top of the holes and the slots
 slot_length, slot_width = 104, 24
 
 board = Box(width, depth, thickness, anchor=Anchor.BOTTOM)
 board = board.chamfer(30, Edges.along(board, Axis.Z))
-
-# Half of a round hole. It starts 1 mm below the board, so that it goes through.
-with Sketch(Plane.XZ) as half:
-    (
-        Outline(0, -1)
-        .right(10)
-        .up(thickness + 1 - bevel)
-        .line_by(bevel + 1, bevel + 1)
-        .left(10 + bevel + 1)
-        .close()
-    )
 
 # The slots take the places on the diagonals. The middle stays closed.
 diagonals = [
@@ -70,22 +56,27 @@ middle = [(4, 2), (3, 3), (4, 3), (5, 3), (4, 4)]
 grid = Rectangular(
     columns, rows, x=pitch, y=pitch, centered=True, skip=diagonals + middle
 )
-holes = half.revolve(Axis.Y).pattern(grid)
+with Sketch(board.top) as round_hole:
+    Circle(d=20)
+holes = round_hole.extrude(-thickness).pattern(grid)
 
-# Two slots in a row on each diagonal, from the first to the third place of the grid.
-with Sketch(Plane.XY) as outline:
-    Slot(slot_length, slot_width)
-along = (slot_length - slot_width) / sqrt(2)  # between the middles of the round ends
-first = pitch + along / 2
-slot = outline.extrude(thickness + 2).rotate(z=45).at(first, first, -1)
-step = 2 * pitch - along
-slots = slot.pattern(Linear(2, x=step, y=step)).pattern(Circular(4))
+# Two slots on a diagonal. The round ends of the first start around the first place of
+# the grid, and those of the second stop around the third place.
+to_center = (slot_length - slot_width) / 2 / sqrt(2)
+first = pitch + to_center
+second = 3 * pitch - to_center
+pair = Linear(2, x=second - first, y=second - first)
+with Sketch(board.top) as two_slots:
+    Slot(slot_length, slot_width).rotate(45).at(first, first).pattern(pair)
+slots = two_slots.extrude(-thickness).pattern(Circular(4))
 
 # For M8 inserts, 52 mm from the short sides and 136 mm from the long sides.
-insert = Cylinder(d=6.8, h=10, anchor=Anchor.BOTTOM)
-inserts = insert.pattern(
-    Rectangular(2, 2, x=width - 2 * 52, y=depth - 2 * 136, centered=True)
-)
+corners = Rectangular(2, 2, x=width - 2 * 52, y=depth - 2 * 136, centered=True)
+with Sketch(board.bottom) as insert_holes:
+    Circle(d=6.8).pattern(corners)
+inserts = insert_holes.extrude(-10)
 
 model = board - holes - slots - inserts
-model = model.chamfer(bevel, Edges.between(board.top, slots.side))
+model = model.chamfer(
+    1, Edges.between(board.top, holes.side), Edges.between(board.top, slots.side)
+)
