@@ -51,10 +51,3 @@ def test_a_model_can_have_its_own_volume_limit():
 
     assert compare(MODEL, measured)
     assert compare(wider, measured) == []
-
-
-def test_a_refused_model_gives_the_reason():
-    """Gives the result of a model that the CAD program refused. The message of the
-    program must come through, and nothing is compared.
-    """
-    assert compare(MODEL, {"problem": "no such edge"}) == ["no such edge"]

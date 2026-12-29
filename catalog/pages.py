@@ -1,85 +1,172 @@
-"""Writes what we measured, and the pages that show it on GitHub.
+"""Makes the output: the pages, pictures, commands and STEP files of all models.
+
+It goes to the branch build/main, and not in the sources.
 
 ---
-architecture: [ARCH-FOLDER-01, ARCH-VERSION-01]
+architecture: [ARCH-OUTPUT-01]
 """
 
 import shutil
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import yaml
 
-from catalog.models import ROOT, Model, cbf_commit, find
+from catalog import measure
+from catalog.measure import Result
+from catalog.models import Model, cbf_commit
+from catalog.programs import NAMES, PROGRAMS
 
-NAMES = {"solidcraft": "SolidCraft", "mitcad": "MitCAD"}
+CATALOG = "https://github.com/brainboxemb/catalog.cad.cbf"
 CBF = "https://github.com/brainboxemb/lib.py.cad.cbf"
 LISTS = {"waits_for_cbf": "Waits for CBF", "not_here_yet": "Not here yet"}
-MADE = "<!-- Made by `python -m catalog update`; change model.py instead. -->"
+Results = dict[str, dict[str, Result]]
+"""The result of every model in every program, by their names."""
 
 
-def keep(model: Model, results: dict[str, dict[str, Any]], build: Path) -> None:
-    """Write the measurements and pictures of one model in its folder.
+def make(models: list[Model], build: Path, output: Path, commit: str) -> None:
+    """Make the output from what was measured in every program.
 
-    Rounded, so that a new version of CBF only shows a difference that matters.
+    Links go to the sources at this commit of the catalog.
     """
-    record = {
-        "cbf": cbf_commit(),
-        "programs": {name: rounded(result) for name, result in results.items()},
+    shutil.rmtree(output, ignore_errors=True)
+    results: Results = {}
+    for model in models:
+        target = output / model.name
+        target.mkdir(parents=True)
+        mine = results[model.name] = {}
+        for program in PROGRAMS:
+            source = build / model.name / program
+            mine[program] = measure.read(source)
+            for made, kept in {
+                "picture.png": f"{program}.png",
+                "commands.txt": f"{program}.txt",
+                f"{model.name}.step": f"{program}.step",
+            }.items():
+                # A model that was refused has no picture.
+                if (source / made).exists():
+                    shutil.copyfile(source / made, target / kept)
+        _write(target / "measured.yml", _yaml(_measured(mine)))
+        _write(target / "README.md", _page(model, mine, commit))
+    snapshot = _snapshot(results, commit)
+    _write(output / "snapshot.yml", _yaml(snapshot))
+    _write(output / "README.md", _overview(models, results, snapshot))
+
+
+def _write(path: Path, text: str) -> None:
+    path.write_text(text, encoding="utf-8")
+
+
+def _yaml(data: dict[str, Any]) -> str:
+    return yaml.safe_dump(data, sort_keys=False, default_flow_style=None)
+
+
+def _measured(results: dict[str, Result]) -> dict[str, Any]:
+    """Round, so that a new version only shows a difference that matters."""
+    return {
+        program: {"problem": result.problem}
+        if result.problem
+        else _rounded(result.measured)
+        for program, result in results.items()
     }
-    text = yaml.safe_dump(record, sort_keys=False, default_flow_style=None)
-    model.record.write_text(text, encoding="utf-8")
-    for program in results:
-        picture = build / model.name / program / "picture.png"
-        shutil.copyfile(picture, model.folder / f"{program}.png")
 
 
-def rounded(value: Any) -> Any:
-    """Return the same data, with every number rounded to 0.001."""
+def _rounded(value: Any) -> Any:
     if isinstance(value, dict):
-        return {key: rounded(item) for key, item in value.items()}
+        return {key: _rounded(item) for key, item in value.items()}
     if isinstance(value, list):
-        return [rounded(item) for item in value]
+        return [_rounded(item) for item in value]
     return round(value, 3) + 0.0 if isinstance(value, float) else value
 
 
-def write() -> None:
-    """Write the page of every model, and the overview."""
-    for path, text in texts().items():
-        path.write_text(text, encoding="utf-8")
+def _snapshot(results: Results, commit: str) -> dict[str, Any]:
+    """Return when and with what this was made: the part that always changes."""
+    seconds = {
+        name: {program: round(result.seconds, 1) for program, result in mine.items()}
+        for name, mine in results.items()
+    }
+    return {
+        "made": datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
+        "catalog": commit,
+        "cbf": cbf_commit(),
+        "programs": {
+            program: next(mine[program].version for mine in results.values())
+            for program in PROGRAMS
+        },
+        "seconds": seconds,
+    }
 
 
-def texts() -> dict[Path, str]:
-    """Return what every page must contain."""
-    models = find()
-    pages = {model.folder / "README.md": _page(model) for model in models}
-    return {**pages, ROOT / "models" / "README.md": _overview(models)}
-
-
-def _page(model: Model) -> str:
-    header = model.header
-    record = yaml.safe_load(model.record.read_text("utf-8"))
-    programs = record["programs"]
-    expected = header["expected"]
-    rows = [("Expected", expected), *((NAMES[p], programs[p]) for p in programs)]
+def _overview(models: list[Model], results: Results, snapshot: dict[str, Any]) -> str:
+    commit, versions = snapshot["cbf"], snapshot["programs"]
+    seconds = sum(sum(mine.values()) for mine in snapshot["seconds"].values())
+    sources = snapshot["catalog"]
+    programs = " | ".join(f"{NAMES[p]} {versions[p]}" for p in PROGRAMS)
     lines = [
-        MADE,
+        "# CBF catalog: all models",
+        "",
+        f"Made on {snapshot['made']} from [the catalog]({CATALOG}/tree/{sources}) "
+        f"with CBF [`{commit[:7]}`]({CBF}/tree/{commit}). Building and measuring took "
+        f"{seconds:.0f} seconds; see [snapshot.yml](snapshot.yml).",
+        "",
+        f"| Model | {programs} |",
+        "| --- |" + " --- |" * len(PROGRAMS),
+    ]
+    for model in models:
+        mine = results[model.name]
+        pictures = " | ".join(
+            "refused"
+            if mine[p].problem
+            else f'<img src="{model.name}/{p}.png" width="300" alt="{NAMES[p]}">'
+            for p in PROGRAMS
+        )
+        summary = " ".join(model.summary.split())
+        title = f"**[{model.header['title']}]({model.name}/README.md)**"
+        lines.append(f"| {title}<br>{summary} | {pictures} |")
+    lines += ["", "## Waits for CBF", ""]
+    lines += ["What the models now solve in another way, until CBF can do it.", ""]
+    for model in models:
+        name = f"[{model.header['title']}]({model.name}/README.md)"
+        items = model.header.get("waits_for_cbf", [])
+        lines += [f"- {name}: {item}" for item in items]
+    return "\n".join(lines) + "\n"
+
+
+def _page(model: Model, results: dict[str, Result], commit: str) -> str:
+    header = model.header
+    expected = header["expected"]
+    source = f"{CATALOG}/blob/{commit}/models/{model.name}/model.py"
+    pictures = [
+        "refused" if result.problem else f"![{NAMES[p]}]({p}.png)"
+        for p, result in results.items()
+    ]
+    lines = [
         f"# {header['title']}",
         "",
         model.summary,
         "",
-        "| " + " | ".join(NAMES[p] for p in programs) + " |",
-        "| " + " | ".join("---" for _ in programs) + " |",
-        "| " + " | ".join(f"![{NAMES[p]}]({p}.png)" for p in programs) + " |",
+        "| " + " | ".join(NAMES[p] for p in results) + " |",
+        "|" + " --- |" * len(results),
+        "| " + " | ".join(pictures) + " |",
         "",
-        "| | Solids | Volume (mm³) | Size (mm) |",
-        "| --- | --- | --- | --- |",
-        *(_row(name, solid) for name, solid in rows),
+        "| | Solids | Volume (mm³) | Size (mm) | Files |",
+        "| --- | --- | --- | --- | --- |",
+        _row("Expected", expected, ""),
+        *(
+            f"| {NAMES[p]} | refused: {result.problem} | | | [commands]({p}.txt) |"
+            if result.problem
+            else _row(
+                NAMES[p], result.measured, f"[commands]({p}.txt), [STEP]({p}.step)"
+            )
+            for p, result in results.items()
+        ),
         "",
         f"**Where the expected values come from.** {expected['reason']}",
         "",
-        f"- Model: [model.py](model.py)\n- Design: {header['source']}",
-        f"- Measured with CBF [`{record['cbf'][:7]}`]({CBF}/tree/{record['cbf']})",
+        f"- Model: [model.py]({source})",
+        f"- Design: {header['source']}",
+        "- All models: [overview](../README.md)",
     ]
     for field, heading in LISTS.items():
         if items := header.get(field):
@@ -87,23 +174,7 @@ def _page(model: Model) -> str:
     return "\n".join(lines) + "\n"
 
 
-def _row(name: str, solid: dict[str, Any]) -> str:
+def _row(name: str, solid: dict[str, Any], files: str) -> str:
     pairs = zip(solid["minimum"], solid["maximum"], strict=True)
     size = " x ".join(f"{round(high - low, 3):g}" for low, high in pairs)
-    return f"| {name} | {solid['solids']} | {solid['volume']:,.3f} | {size} |"
-
-
-def _overview(models: list[Model]) -> str:
-    lines = [MADE, "# Models", "", "| | Model | |", "| --- | --- | --- |"]
-    for model in models:
-        picture = f'<img src="{model.name}/solidcraft.png" width="200" alt="">'
-        title = f"[{model.header['title']}]({model.name}/)"
-        summary = " ".join(model.summary.split())
-        lines.append(f"| {picture} | {title} | {summary} |")
-    lines += ["", "## Waits for CBF", ""]
-    lines += ["What we now solve in another way, until CBF can do it.", ""]
-    for model in models:
-        name = f"[{model.header['title']}]({model.name}/)"
-        items = model.header.get("waits_for_cbf", [])
-        lines += [f"- {name}: {item}" for item in items]
-    return "\n".join(lines) + "\n"
+    return f"| {name} | {solid['solids']} | {solid['volume']:,.3f} | {size} | {files} |"

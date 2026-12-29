@@ -5,54 +5,26 @@ architecture: [ARCH-FOLDER-01, ARCH-VERSION-01]
 """
 
 import pytest
-import yaml
 from cbf.forge import Forge
 
-from catalog import pages
-from catalog.measure import PROGRAMS, compare
 from catalog.models import cbf_commit, find
+from catalog.programs import PROGRAMS
 
-every_model = pytest.mark.parametrize("model", find(), ids=lambda model: model.name)
 
-
-@every_model
-def test_the_model_loads(model):
-    """Runs model.py with the fixed version of CBF. A function that CBF renamed or
-    removed gives an error here, long before a CAD program starts.
+@pytest.mark.parametrize("model", find(), ids=lambda model: model.name)
+def test_the_model_can_be_sent_to_every_program(model):
+    """Runs model.py with the fixed version of CBF, and makes the commands for both
+    programs. A function that CBF renamed or removed gives an error here, long before a
+    CAD program starts.
     """
-    assert Forge().load_model(model.file)
+    tree = Forge().load_model(model.file)
+
+    for backend in PROGRAMS.values():
+        assert backend().translate(tree)
 
 
-@every_model
-def test_the_record_belongs_to_this_version_of_cbf(model):
-    """Reads which commit of CBF made the record. It must be the one in pyproject.toml,
-    so nobody can raise the version without measuring again.
+def test_cbf_is_one_fixed_commit():
+    """Reads the version of CBF from pyproject.toml. It must be a full commit, because a
+    branch such as main would change without a change here.
     """
-    record = yaml.safe_load(model.record.read_text("utf-8"))
-
-    assert record["cbf"] == cbf_commit(), "run: python -m catalog update"
-
-
-@every_model
-@pytest.mark.parametrize("program", PROGRAMS)
-def test_the_record_is_what_we_expect(model, program):
-    """Compares the record of each program with the values in the header of the model,
-    so the page never shows a measurement that is wrong or missing.
-    """
-    record = yaml.safe_load(model.record.read_text("utf-8"))
-
-    # The record is rounded to 0.001, so it may differ half of that extra.
-    assert compare(model, record["programs"][program], slack=0.0005) == []
-
-
-def test_the_pages_are_up_to_date():
-    """Makes every page again in memory and compares it with the file. A change in a
-    header that did not reach the page fails here.
-    """
-    old = [
-        path.parent.name
-        for path, text in pages.texts().items()
-        if not path.exists() or path.read_text("utf-8") != text
-    ]
-
-    assert not old, "run: python -m catalog update"
+    assert len(cbf_commit()) == 40
