@@ -1,0 +1,12 @@
+cbf: a2510724c3bf6f54c95334977fb4b76367ecc35e
+programs:
+  solidcraft:
+    solids: 1
+    volume: 10142.262
+    minimum: [0.0, -7.5, 0.0]
+    maximum: [32.0, 7.5, 57.0]
+  mitcad:
+    solids: 1
+    volume: 10142.262
+    minimum: [0.0, -7.5, 0.0]
+    maximum: [32.0, 7.5, 57.0]
