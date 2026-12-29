@@ -52,7 +52,7 @@ def main() -> int:
 
 def _report(model: Model, program: str, result: Result) -> bool:
     problems = [result.problem] if result.problem else []
-    problems = problems or measure.compare(model, result.measured)
+    problems = problems or measure.compare(model, program, result.measured)
     word = "FAILED" if problems else "ok"
     print(f"{model.name} in {program}: {word} ({result.seconds:.1f} s)")
     for problem in problems:

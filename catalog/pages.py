@@ -155,7 +155,7 @@ def _page(model: Model, results: dict[str, Result], commit: str) -> str:
         "",
         "| | Solids | Volume (mm³) | Size (mm) | Files |",
         "| --- | --- | --- | --- | --- |",
-        _row("Expected", expected, ""),
+        *_expected(model),
         *(
             f"| {NAMES[p]} | refused: {result.problem} | | | [commands]({p}.txt) |"
             if result.problem
@@ -175,6 +175,13 @@ def _page(model: Model, results: dict[str, Result], commit: str) -> str:
         if items := header.get(field):
             lines += ["", f"## {heading}", "", *(f"- {item}" for item in items)]
     return "\n".join(lines) + "\n"
+
+
+def _expected(model: Model) -> list[str]:
+    """Return one row, or a row per program when they make another volume."""
+    if not isinstance(model.header["expected"]["volume"], dict):
+        return [_row("Expected", model.header["expected"], "")]
+    return [_row(f"Expected in {NAMES[p]}", model.expected(p), "") for p in PROGRAMS]
 
 
 def _row(name: str, solid: dict[str, Any], files: str) -> str:

@@ -31,6 +31,10 @@ page of the output shows them all, so we know which models to change when CBF ca
 When it stops a model completely, make an issue in
 [the library](https://github.com/brainboxemb/lib.py.cad.cbf/issues).
 
+**A volume for each program.** A tapped hole gets another bore in SolidCraft than in MitCAD.
+Then `volume` has a value for each, as in `{solidcraft: 7403906.1, mitcad: 7403970.8}`. Only
+do this when we know why they differ, and say it in `reason`.
+
 **Limits of the comparison.** A length may differ 0.0001 mm and a volume 0.05 mm³, as in the
 CBPF catalog. A model can give another `volume_limit` in `expected`, and its `reason` says
 why.

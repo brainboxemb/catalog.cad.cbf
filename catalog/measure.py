@@ -103,9 +103,9 @@ def _build(forge: Forge, model: Model, folder: Path) -> dict[str, Any]:
     }
 
 
-def compare(model: Model, measured: dict[str, Any]) -> list[str]:
+def compare(model: Model, program: str, measured: dict[str, Any]) -> list[str]:
     """Return every difference between a measurement and the header of the model."""
-    expected = model.header["expected"]
+    expected = model.expected(program)
     problems = []
     if measured["solids"] != expected["solids"]:
         problems.append(f"{measured['solids']} solids, not {expected['solids']}")
