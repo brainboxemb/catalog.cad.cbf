@@ -18,7 +18,8 @@ def test_the_commands_are_the_same_in_every_run():
 
     def once(ms, folder, noise):
         path = f"/tmp/cbf-mitcad-{folder}/part.step"
-        answer = {"ms": ms, "document": folder, "path": path, "volume": 8 + noise}
+        answer = {"ms": ms, "document": folder, "document_id": f"{folder}-2"}
+        answer |= {"path": path, "volume": 8 + noise}
         return commands.write([Message("save", {"path": path}, answer, None, True)])
 
     assert once(1.2, "abc", 1e-12) == once(3.4, "xyz", -1e-12)
