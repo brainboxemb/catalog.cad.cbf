@@ -19,7 +19,10 @@ A hand knob with six grips, a round top and a blind hole underneath.
 - Design: [tutorial on YouTube](https://www.youtube.com/watch?v=4-Mcu9bwIks), and `star_knob` in the CBPF catalog
 - Measured with CBF [`fc049ed`](https://github.com/brainboxemb/lib.py.cad.cbf/tree/fc049ede2f86d5f870a438a54875f78bd44b6e1b)
 
+## Waits for CBF
+
+- A circular pattern for the six grips. Now a loop calculates where each one is.
+
 ## Not here yet
 
-- The Luxury variant, with the edges of the grips and the top rounded by 2 mm.
 - The technical drawing.

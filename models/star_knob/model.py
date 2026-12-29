@@ -14,8 +14,9 @@ expected:
     Calculated in the CBPF catalog, apart from any CAD program: two cylinders and the
     cap of a sphere, minus the six grips (integrated numerically), the hole and the
     chamfer, plus the fillet.
+waits_for_cbf:
+  - A circular pattern for the six grips. Now a loop calculates where each one is.
 not_here_yet:
-  - The Luxury variant, with the edges of the grips and the top rounded by 2 mm.
   - The technical drawing.
 """
 

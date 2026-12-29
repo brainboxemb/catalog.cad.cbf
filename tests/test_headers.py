@@ -39,8 +39,8 @@ def test_a_model_has_a_complete_header(model):
     needed = {"title", "source", "expected"}
 
     assert model.summary
-    assert needed <= model.header.keys() <= needed | {"not_here_yet"}
-    assert model.header["expected"].keys() == {
+    assert needed <= model.header.keys() <= needed | {"waits_for_cbf", "not_here_yet"}
+    assert model.header["expected"].keys() - {"volume_limit"} == {
         "solids",
         "volume",
         "minimum",

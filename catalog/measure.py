@@ -17,7 +17,7 @@ from catalog.models import Model
 
 PROGRAMS = {"solidcraft": SolidCraft, "mitcad": MitCad}
 LENGTH_LIMIT = 0.0001  # mm
-VOLUME_LIMIT = 0.05  # mm3
+VOLUME_LIMIT = 0.05  # mm3, unless the model gives another volume_limit
 
 
 def run(program: str, models: list[Model], output: Path) -> dict[str, dict[str, Any]]:
@@ -54,18 +54,22 @@ def _build(forge: Forge, model: Model, folder: Path) -> dict[str, Any]:
     }
 
 
-def compare(model: Model, measured: dict[str, Any]) -> list[str]:
-    """Return every difference between a measurement and the header of the model."""
+def compare(model: Model, measured: dict[str, Any], slack: float = 0) -> list[str]:
+    """Return every difference between a measurement and the header of the model.
+
+    Slack is what the measurement may differ extra, because it was rounded.
+    """
     if "problem" in measured:
         return [measured["problem"]]
     expected = model.header["expected"]
     problems = []
     if measured["solids"] != expected["solids"]:
         problems.append(f"{measured['solids']} solids, not {expected['solids']}")
-    if abs(measured["volume"] - expected["volume"]) > VOLUME_LIMIT:
+    volume_limit = expected.get("volume_limit", VOLUME_LIMIT) + slack
+    if abs(measured["volume"] - expected["volume"]) > volume_limit:
         problems.append(f"volume {measured['volume']}, not {expected['volume']} mm3")
     for corner in ("minimum", "maximum"):
         pairs = zip(measured[corner], expected[corner], strict=True)
-        if any(abs(one - two) > LENGTH_LIMIT for one, two in pairs):
+        if any(abs(one - two) > LENGTH_LIMIT + slack for one, two in pairs):
             problems.append(f"{corner} {measured[corner]}, not {expected[corner]}")
     return problems

@@ -14,6 +14,7 @@ from catalog.models import ROOT, Model, cbf_commit, find
 
 NAMES = {"solidcraft": "SolidCraft", "mitcad": "MitCAD"}
 CBF = "https://github.com/brainboxemb/lib.py.cad.cbf"
+LISTS = {"waits_for_cbf": "Waits for CBF", "not_here_yet": "Not here yet"}
 MADE = "<!-- Made by `python -m catalog update`; change model.py instead. -->"
 
 
@@ -80,8 +81,9 @@ def _page(model: Model) -> str:
         f"- Model: [model.py](model.py)\n- Design: {header['source']}",
         f"- Measured with CBF [`{record['cbf'][:7]}`]({CBF}/tree/{record['cbf']})",
     ]
-    if missing := header.get("not_here_yet"):
-        lines += ["", "## Not here yet", "", *(f"- {item}" for item in missing)]
+    for field, heading in LISTS.items():
+        if items := header.get(field):
+            lines += ["", f"## {heading}", "", *(f"- {item}" for item in items)]
     return "\n".join(lines) + "\n"
 
 
@@ -98,4 +100,10 @@ def _overview(models: list[Model]) -> str:
         title = f"[{model.header['title']}]({model.name}/)"
         summary = " ".join(model.summary.split())
         lines.append(f"| {picture} | {title} | {summary} |")
+    lines += ["", "## Waits for CBF", ""]
+    lines += ["What we now solve in another way, until CBF can do it.", ""]
+    for model in models:
+        name = f"[{model.header['title']}]({model.name}/)"
+        items = model.header.get("waits_for_cbf", [])
+        lines += [f"- {name}: {item}" for item in items]
     return "\n".join(lines) + "\n"

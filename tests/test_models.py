@@ -8,7 +8,8 @@ import pytest
 import yaml
 from cbf.forge import Forge
 
-from catalog import measure, pages
+from catalog import pages
+from catalog.measure import PROGRAMS, compare
 from catalog.models import cbf_commit, find
 
 every_model = pytest.mark.parametrize("model", find(), ids=lambda model: model.name)
@@ -33,19 +34,15 @@ def test_the_record_belongs_to_this_version_of_cbf(model):
 
 
 @every_model
-@pytest.mark.parametrize("program", measure.PROGRAMS)
+@pytest.mark.parametrize("program", PROGRAMS)
 def test_the_record_is_what_we_expect(model, program):
     """Compares the record of each program with the values in the header of the model,
     so the page never shows a measurement that is wrong or missing.
     """
     record = yaml.safe_load(model.record.read_text("utf-8"))
 
-    expected = pages.rounded(model.header["expected"])
-    del expected["reason"]
-
-    for key, value in expected.items():
-        # The record is rounded to 0.001, so the last digit may differ.
-        assert record["programs"][program][key] == pytest.approx(value, abs=0.0011)
+    # The record is rounded to 0.001, so it may differ half of that extra.
+    assert compare(model, record["programs"][program], slack=0.0005) == []
 
 
 def test_the_pages_are_up_to_date():

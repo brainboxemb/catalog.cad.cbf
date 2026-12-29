@@ -27,15 +27,18 @@ The header has these fields:
 | `title` | the name of the model |
 | `source` | where the design comes from |
 | `expected` | number of solids, volume in mm³ and the corners in mm, with the `reason`: how we know them |
+| `waits_for_cbf` | optional: what we now solve in another way, because CBF cannot do it yet, such as a loop where a pattern belongs |
 | `not_here_yet` | optional: what an earlier version of the model had, and this one does not |
 
 **Expected values are never copied from our own measurement**, because then the check
 proves nothing. Calculate them, or take them from another source, and say which in `reason`.
 
-**The model uses only the public functions of CBF**, as every user does. Is something
-missing or awkward, then make an issue in
-[the library](https://github.com/brainboxemb/lib.py.cad.cbf/issues) instead of working
-around it here.
+**The model uses only the public functions of CBF**, as every user does. When
+something is missing, choose the simplest way that works now, and write it in
+`waits_for_cbf`. The [overview](../../models/README.md#waits-for-cbf) shows them all, so we
+know which models to change when CBF can do it. When it stops a model completely, make an
+issue in [the library](https://github.com/brainboxemb/lib.py.cad.cbf/issues).
 
 **Limits of the comparison.** A length may differ 0.0001 mm and a volume 0.05 mm³, as in the
-CBPF catalog. `measured.yml` is rounded to 0.001.
+CBPF catalog. A model can give another `volume_limit` in `expected`, and its `reason` says why.
+`measured.yml` is rounded to 0.001.
