@@ -14,15 +14,13 @@ expected:
     Calculated in the CBPF catalog, apart from any CAD program: two cylinders and the
     cap of a sphere, minus the six grips (integrated numerically), the hole and the
     chamfer, plus the fillet.
-waits_for_cbf:
-  - A circular pattern for the six grips. Now a loop calculates where each one is.
 not_here_yet:
   - The technical drawing.
 """
 
-from math import cos, radians, sin, sqrt
+from math import sqrt
 
-from cbf import Anchor, Axis, Cylinder, Edges, Outline, Plane, Sketch
+from cbf import Anchor, Axis, Circular, Cylinder, Edges, Outline, Plane, Sketch
 
 height, rim_height = 35, 16
 head, stem = 27, 14  # radius
@@ -52,8 +50,6 @@ under_head = Edges.between(knob.face("stem"), knob.face("shoulder"))
 foot = Edges.between(knob.face("base"), knob.face("stem"))
 model = knob.fillet(2, under_head).chamfer(1, foot)
 
-for angle in range(30, 390, 60):
-    x, y = 39 * cos(radians(angle)), 39 * sin(radians(angle))
-    model -= Cylinder(r=17, h=40, anchor=Anchor.BOTTOM).at(x, y)
-
+grip = Cylinder(r=17, h=40, anchor=Anchor.BOTTOM).at(y=39)
+model -= grip.pattern(Circular(6))
 model -= Cylinder(d=10, h=20, anchor=Anchor.BOTTOM)

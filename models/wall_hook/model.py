@@ -17,15 +17,13 @@ expected:
     The size follows from the sizes in the model. The volume is the one of the STEP file
     that the CBPF catalog keeps as its reference. An older version of SolidCraft made
     that file, so this value was not calculated by hand.
-waits_for_cbf:
-  - A linear pattern for the two screw holes. Now a loop places each part of a hole.
 not_here_yet:
   - The technical drawing.
 """
 
 from math import sqrt
 
-from cbf import Anchor, Axis, Cone, Cylinder, Edges, Outline, Plane, Sketch
+from cbf import Anchor, Axis, Cone, Cylinder, Edges, Linear, Outline, Plane, Sketch
 
 height, thickness, rib = 57, 15, 6
 bar = height - 25  # the height of the top of the bar
@@ -64,5 +62,5 @@ model = model.chamfer(1.5, Edges.around(hook.top), Edges.around(hook.bottom))
 screw = Cylinder(d=4.2, h=rib, axis=Axis.X, anchor=Anchor.LEFT)
 sink = Cone(d=4.2, top_d=6.2, h=1, axis=Axis.X, anchor=Anchor.LEFT)
 relief = Cone(d=4.8, top_d=4.2, h=0.3, axis=Axis.X, anchor=Anchor.LEFT)
-for z in (17, 47):
-    model -= screw.move(z=z) + sink.move(x=rib - 1, z=z) + relief.move(z=z)
+hole = screw + sink.at(x=rib - 1) + relief
+model -= hole.at(z=17).pattern(Linear(2, z=30))
