@@ -43,7 +43,7 @@ pitch, columns, rows = 76, 9, 7
 slot_length, slot_width = 104, 24
 
 board = Box(width, depth, thickness, anchor=Anchor.BOTTOM)
-board = board.chamfer(30, Edges.along(board, Axis.Z))
+board = board.chamfer(30, Edges.along(Axis.Z))
 
 # The slots take the places on the diagonals. The middle stays closed.
 diagonals = [
