@@ -124,12 +124,15 @@ def _overview(models: list[Model], results: Results, snapshot: dict[str, Any]) -
         summary = " ".join(model.summary.split())
         title = f"**[{model.header['title']}]({model.name}/README.md)**"
         lines.append(f"| {title}<br>{summary} | {pictures} |")
-    lines += ["", "## Waits for CBF", ""]
-    lines += ["What the models now solve in another way, until CBF can do it.", ""]
-    for model in models:
-        name = f"[{model.header['title']}]({model.name}/README.md)"
-        items = model.header.get("waits_for_cbf", [])
-        lines += [f"- {name}: {item}" for item in items]
+    waiting = [
+        f"- [{model.header['title']}]({model.name}/README.md): {item}"
+        for model in models
+        for item in model.header.get("waits_for_cbf", [])
+    ]
+    if waiting:
+        lines += ["", "## Waits for CBF", ""]
+        lines += ["What the models now solve in another way, until CBF can do it.", ""]
+        lines += waiting
     return "\n".join(lines) + "\n"
 
 
