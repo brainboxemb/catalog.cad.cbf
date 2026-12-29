@@ -19,7 +19,7 @@ for a small part.
 | `title` | the name of the model |
 | `source` | where the design comes from |
 | `expected` | number of solids, volume in mm³ and the corners in mm, with the `reason`: how we know them |
-| `waits_for_cbf` | optional: what we now solve in another way, because CBF cannot do it yet, such as a loop where a pattern belongs |
+| `waits_for_cbf` | optional: what we now solve in another way, because CBF cannot do it yet, such as a copy of a part of another model |
 | `not_here_yet` | optional: what an earlier version of the model had, and this one does not |
 
 **Expected values are never copied from our own measurement**, because then the check

@@ -18,15 +18,14 @@ expected:
     SolidCraft and MitCAD both measure 0.07 mm³ less, and agree with each other. The
     CBPF catalog accepted that difference, with a limit of 0.1 mm³ for this variant.
 waits_for_cbf:
-  - A circular pattern for the six grips and the round edges beside them. Now a loop.
   - One model with a choice of finish. Now this file repeats the standard star knob.
 not_here_yet:
   - The technical drawing.
 """
 
-from math import cos, radians, sin, sqrt
+from math import sqrt
 
-from cbf import Anchor, Axis, Cylinder, Edges, Outline, Plane, Sketch
+from cbf import Anchor, Axis, Circular, Cylinder, Edges, Outline, Plane, Sketch
 
 height, rim_height = 35, 16
 head, stem = 27, 14  # radius
@@ -56,16 +55,12 @@ rim, top = knob.face("rim"), knob.face("crown")
 under_head = Edges.between(knob.face("stem"), knob.face("shoulder"))
 foot = Edges.between(knob.face("base"), knob.face("stem"))
 
-model = knob
-beside_grips = []
-for angle in range(30, 390, 60):
-    x, y = 39 * cos(radians(angle)), 39 * sin(radians(angle))
-    grip = Cylinder(r=17, h=40, anchor=Anchor.BOTTOM).at(x, y)
-    model -= grip
-    beside_grips.append(Edges.between(rim, grip.side))
+grip = Cylinder(r=17, h=40, anchor=Anchor.BOTTOM).at(y=39)
+grips = grip.pattern(Circular(6))
+beside_grips = Edges.between(rim, grips.side)
 
 # The upright edges go first, so that the edge of the top runs on smoothly.
-model = model.fillet(2, *beside_grips).fillet(2, Edges.around(top))
+model = (knob - grips).fillet(2, beside_grips).fillet(2, Edges.around(top))
 model = model.fillet(2, under_head).chamfer(1, foot)
 
 model -= Cylinder(d=10, h=20, anchor=Anchor.BOTTOM)
