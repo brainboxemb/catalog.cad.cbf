@@ -145,5 +145,31 @@ def test_the_envelope_is_left_out():
     )
 
     text = commands.read(said)
-    assert text == '> solid.box {"height": 2}\n\n> a {"b": 1}\n'
+    assert '\n> solid.box {"height": 2}\n' in text
+    assert '\n> a {"b": 1}\n' in text
     assert commands.version(said) == "1.2.3"
+
+
+def test_a_question_looks_different_from_a_command():
+    """Reads a command between two questions, one for each program. The questions and
+    their answers must be indented with their own sign, and the order must stay.
+    """
+    query = {"query": "edges", "body": "B1"}
+    answer = {"result": {"structuredContent": {}}}
+    text = commands.read(
+        log(
+            ("sent", call(1, "call_command", id="inspect.faces", params={})),
+            ("received", {"id": 1, **answer}),
+            ("sent", call(2, "call_command", id="solid.box", params={})),
+            ("received", {"id": 2, **answer}),
+            ("sent", call(3, "model_query", query=query)),
+            ("received", {"id": 3, **answer}),
+        )
+    )
+
+    signs = [line.split(" {")[0] for line in text.splitlines()[1:] if line]
+    assert signs == [
+        *("    ? inspect.faces", "    <"),
+        *("> solid.box", "<"),
+        *("    ? edges", "    <"),
+    ]
