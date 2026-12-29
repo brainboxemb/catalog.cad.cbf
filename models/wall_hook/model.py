@@ -17,6 +17,8 @@ expected:
     The size follows from the sizes in the model. The volume is the one of the STEP file
     that the CBPF catalog keeps as its reference. An older version of SolidCraft made
     that file, so this value was not calculated by hand.
+waits_for_cbf:
+  - A linear pattern for the two screw holes. Now a loop places each part of a hole.
 not_here_yet:
   - The technical drawing.
 """

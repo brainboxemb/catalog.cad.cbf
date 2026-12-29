@@ -42,6 +42,17 @@ def test_a_real_difference_is_named(change, word):
     assert word in problem
 
 
+def test_a_model_can_have_its_own_volume_limit():
+    """Gives a volume that is 0.08 mm3 off. That is too much for most models, but
+    fine for a model that allows 0.1 mm3 in its header.
+    """
+    measured = {**CUBE, "volume": 1000.08}
+    wider = Model(Path("cube"), "A cube.", {"expected": {**CUBE, "volume_limit": 0.1}})
+
+    assert compare(MODEL, measured)
+    assert compare(wider, measured) == []
+
+
 def test_a_refused_model_gives_the_reason():
     """Gives the result of a model that the CAD program refused. The message of the
     program must come through, and nothing is compared.

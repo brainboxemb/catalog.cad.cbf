@@ -22,6 +22,10 @@ carry was not tested.
 - Design: [tutorial on YouTube](https://www.youtube.com/watch?v=u6nD9K8C_T0), and `wall_hook` in the CBPF catalog
 - Measured with CBF [`fc049ed`](https://github.com/brainboxemb/lib.py.cad.cbf/tree/fc049ede2f86d5f870a438a54875f78bd44b6e1b)
 
+## Waits for CBF
+
+- A linear pattern for the two screw holes. Now a loop places each part of a hole.
+
 ## Not here yet
 
 - The technical drawing.
