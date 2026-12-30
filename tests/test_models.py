@@ -7,7 +7,7 @@ architecture: [ARCH-FOLDER-01, ARCH-VERSION-01]
 import pytest
 from cbf.forge import Forge
 
-from catalog.models import MODELS, cbf_commit, find
+from catalog.models import CATALOG, cbf_commit, find
 from catalog.programs import PROGRAMS
 
 
@@ -17,7 +17,7 @@ def test_the_model_can_be_sent_to_every_program(model):
     programs. A function that CBF renamed or removed gives an error here, long before a
     CAD program starts.
     """
-    tree = Forge(model_path=MODELS).load_model(model.file)
+    tree = Forge(model_path=CATALOG.model_path).load_model(model.file)
 
     for backend in PROGRAMS.values():
         assert backend().translate(tree)

@@ -19,7 +19,7 @@ from cbf.errors import CbfError
 from cbf.forge import Forge
 
 from catalog import commands
-from catalog.models import MODELS, Model
+from catalog.models import CATALOG, Model, Repository
 from catalog.programs import PROGRAMS, version
 
 LENGTH_LIMIT = 0.0001  # mm
@@ -38,7 +38,9 @@ class Result:
     """The version of the program."""
 
 
-def run(program: str, models: list[Model], folder: Path) -> dict[str, Result]:
+def run(
+    program: str, models: list[Model], folder: Path, repository: Repository = CATALOG
+) -> dict[str, Result]:
     """Build the models in one session, and return what came out of each.
 
     A model that fails does not stop the others. Its result has a problem, and its
@@ -48,7 +50,7 @@ def run(program: str, models: list[Model], folder: Path) -> dict[str, Result]:
     backend = PROGRAMS[program](on_message=messages.append)
     made_with = version(program)
     results = {}
-    with Forge(backend, model_path=MODELS) as forge:
+    with Forge(backend, model_path=repository.model_path) as forge:
         for model in models:
             target = folder / model.name / program
             shutil.rmtree(target, ignore_errors=True)
@@ -104,7 +106,12 @@ def _build(forge: Forge, model: Model, folder: Path) -> dict[str, Any]:
 
 
 def compare(model: Model, program: str, measured: dict[str, Any]) -> list[str]:
-    """Return every difference between a measurement and the header of the model."""
+    """Return every difference between a measurement and the header of the model.
+
+    Without expected values it only has to build. The tests of the catalog refuse that.
+    """
+    if "expected" not in model.header:
+        return []
     expected = model.expected(program)
     problems = []
     if measured["solids"] != expected["solids"]:

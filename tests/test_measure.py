@@ -3,7 +3,7 @@
 The numbers are made up, and the CAD program only pretends.
 
 ---
-architecture: [ARCH-FOLDER-01, ARCH-LOG-01]
+architecture: [ARCH-FOLDER-01, ARCH-LOG-01, ARCH-WORKSPACE-01]
 """
 
 from pathlib import Path
@@ -46,6 +46,11 @@ def test_a_real_difference_is_named(change, word):
     (problem,) = compare(MODEL, "mitcad", {**CUBE, **change})
 
     assert word in problem
+
+
+def test_a_model_without_expected_values_only_has_to_build():
+    """Compares a model without `expected`, as in the workspace. Any size is fine."""
+    assert compare(Model(Path("cube"), "A cube.", {}), "mitcad", CUBE) == []
 
 
 def test_a_model_can_have_its_own_volume_limit():
