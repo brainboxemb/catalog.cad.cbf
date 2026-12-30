@@ -3,9 +3,9 @@ name = "catalog-cad-cbf"
 version = "0"
 description = "Complete CAD models made with CBF, measured in SolidCraft and MitCAD."
 requires-python = ">=3.12"
-# One fixed commit of CBF. See docs/architecture/fixed-version.md before you change it.
+# One fixed commit of CBF: 0.1.0. See docs/architecture/fixed-version.md before you change it.
 dependencies = [
-  "cbf[solidcraft] @ https://github.com/brainboxemb/lib.py.cad.cbf/archive/5feeea03892012e988c8f72906009712a4a1b8cd.tar.gz",
+  "cbf[solidcraft] @ https://github.com/brainboxemb/lib.py.cad.cbf/archive/64aaeacb089b310774bcca95cc5f6c6aa344696d.tar.gz",
   "PyYAML>=6",
 ]
 
