@@ -10,6 +10,8 @@ user would make them.
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): what the catalog is for, how to add a model, and what
   happens with a new version of CBF
+- [The workspace](https://github.com/brainboxemb/workspace.cad.cbf): models that are not finished
+  yet; they come here when they are
 - [models/](models/): the sources, a folder for each model
 - [docs/architecture/](docs/architecture/): the choices behind it
 

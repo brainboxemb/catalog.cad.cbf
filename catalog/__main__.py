@@ -1,7 +1,7 @@
 """The command line: measure the models, make the output, and show what changed.
 
 ---
-architecture: [ARCH-FOLDER-01, ARCH-OUTPUT-01]
+architecture: [ARCH-FOLDER-01, ARCH-OUTPUT-01, ARCH-WORKSPACE-01]
 """
 
 import argparse
@@ -10,15 +10,15 @@ import sys
 
 from catalog import branch, changes, measure, pages
 from catalog.measure import Result
-from catalog.models import ROOT, Model, find
+from catalog.models import CATALOG, Model, Repository, find
 from catalog.programs import PROGRAMS
 
-MEASURED = ROOT / "build" / "measured"
-OUTPUT = ROOT / "build" / "output"
 
-
-def main() -> int:
-    parser = argparse.ArgumentParser(prog="python -m catalog")
+def main(repository: Repository = CATALOG, prog: str = "python -m catalog") -> int:
+    """Do what the command line asks, for the models of one repository."""
+    build = repository.root / "build"
+    measured, output = build / "measured", build / "output"
+    parser = argparse.ArgumentParser(prog=prog)
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("measure", help="build, and compare with the header")
     check.add_argument("word", nargs="?", default="", help="part of a model name")
@@ -28,16 +28,16 @@ def main() -> int:
     asked = parser.parse_args()
 
     if asked.command == "output":
-        head = subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
-        )
-        pages.make(find(), MEASURED, OUTPUT, head.strip())
-        print(f"See {OUTPUT / 'README.md'}")
+        commits = {each.name: _commit(each) for each in repository.all}
+        pages.make(find(repository), measured, output, commits, repository)
+        print(f"See {output / 'README.md'}")
         return 0
     if asked.command == "changes":
-        print(changes.describe(branch.read("main", ROOT), changes.read(OUTPUT)))
+        print(
+            changes.describe(branch.read("main", repository.root), changes.read(output))
+        )
         return 0
-    models = [model for model in find() if asked.word in model.name]
+    models = [model for model in find(repository) if asked.word in model.name]
     if not models:
         print(f"No model has {asked.word!r} in its name.")
         return 1
@@ -45,9 +45,14 @@ def main() -> int:
     # Build all of them, also after a failure.
     good = []
     for program in programs:
-        results = measure.run(program, models, MEASURED)
+        results = measure.run(program, models, measured, repository)
         good += [_report(model, program, results[model.name]) for model in models]
     return 0 if all(good) else 1
+
+
+def _commit(repository: Repository) -> str:
+    command = ["git", "rev-parse", "HEAD"]
+    return subprocess.check_output(command, cwd=repository.root, text=True).strip()
 
 
 def _report(model: Model, program: str, result: Result) -> bool:

@@ -1,7 +1,7 @@
 """Finds the models, and reads the header in which each says what it is.
 
 ---
-architecture: [ARCH-FOLDER-01]
+architecture: [ARCH-FOLDER-01, ARCH-WORKSPACE-01]
 """
 
 import ast
@@ -14,9 +14,35 @@ from typing import Any
 import yaml
 
 ROOT = Path(__file__).parents[1]
-MODELS = ROOT / "models"
-"""Models can import each other from here; see ARCH-FOLDER-01."""
 _COMMIT = re.compile(r"lib\.py\.cad\.cbf/archive/([0-9a-f]{40})\.tar\.gz")
+
+
+@dataclass(frozen=True)
+class Repository:
+    """A repository with models: the catalog, or the workspace that uses it.
+
+    ---
+    architecture: [ARCH-WORKSPACE-01]
+    """
+
+    name: str
+    root: Path
+    url: str
+    uses: "Repository | None" = None
+    """Another repository. A model here can import its models, with a `proj.yml`."""
+
+    @property
+    def models(self) -> Path:
+        """Models can import each other from here; see ARCH-FOLDER-01."""
+        return self.root / "models"
+
+    @property
+    def all(self) -> "list[Repository]":
+        """This repository, and those that it uses."""
+        return [self, *(self.uses.all if self.uses else [])]
+
+
+CATALOG = Repository("catalog", ROOT, "https://github.com/brainboxemb/catalog.cad.cbf")
 
 
 @dataclass(frozen=True)
@@ -38,16 +64,19 @@ class Model:
         return file_in(self.folder)
 
     @property
-    def uses(self) -> list[str]:
-        """The names of the other models that this file imports."""
+    def title(self) -> str:
+        return self.header.get("title", self.name)
+
+    @property
+    def imports(self) -> set[str]:
+        """Everything that this file imports, also what is no model."""
         imported = set()
-        for node in ast.walk(ast.parse(self.file.read_text("utf-8"))):
+        for node in ast.walk(_parse(self.file)):
             if isinstance(node, ast.Import):
                 imported |= {alias.name for alias in node.names}
             elif isinstance(node, ast.ImportFrom) and node.module:
                 imported.add(node.module)
-        folders = self.folder.parent
-        return sorted(name for name in imported if file_in(folders / name).is_file())
+        return imported
 
     def expected(self, program: str) -> dict[str, Any]:
         """Return what we expect in one program; only the volume can differ."""
@@ -58,9 +87,9 @@ class Model:
         return {**expected, "volume": volume}
 
 
-def find() -> list[Model]:
+def find(repository: Repository = CATALOG) -> list[Model]:
     """Return every model, by name."""
-    folders = sorted(MODELS.iterdir())
+    folders = sorted(repository.models.iterdir())
     return [read(folder) for folder in folders if file_in(folder).is_file()]
 
 
@@ -76,9 +105,17 @@ def read(folder: Path) -> Model:
 
 def read_header(file: Path) -> tuple[str, dict[str, Any]]:
     """Return the text and the YAML in the docstring of a Python file."""
-    docstring = ast.get_docstring(ast.parse(file.read_text("utf-8"))) or ""
+    docstring = ast.get_docstring(_parse(file)) or ""
     text, _, header = docstring.partition("\n---\n")
     return text.strip(), yaml.safe_load(header) or {}
+
+
+def _parse(file: Path) -> ast.Module:
+    """Read a file. One with a typing error counts as empty: building it says why."""
+    try:
+        return ast.parse(file.read_text("utf-8"))
+    except SyntaxError:
+        return ast.Module([], [])
 
 
 def cbf_commit() -> str:
