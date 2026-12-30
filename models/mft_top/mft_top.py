@@ -32,9 +32,11 @@ from cbf import (
     Axis,
     Box,
     Circular,
-    Countersink,
     Edges,
     Linear,
+    Outline,
+    Plane,
+    Rectangular,
     Sketch,
     Slot,
     Thread,
@@ -47,27 +49,40 @@ slot_length, slot_width = 104, 24
 board = Box(width, depth, thickness, anchor=Anchor.BOTTOM)
 board = board.chamfer(30, Edges.along(Axis.Z))
 
-# The slots take the places on the diagonals. The middle stays closed.
-middle = [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]
-places = [
-    (column * pitch, row * pitch)
-    for column in range(-4, 5)
-    for row in range(-3, 4)
-    if abs(column) != abs(row) and (column, row) not in middle
-]
-# The countersink is the chamfer of 1 mm around every hole.
-model = board.hole(board.top, d=20, at=places, head=Countersink(22))
+# The outline of half a hole, with its chamfer of 1 mm, turned around its own axis.
+with Sketch(Plane.XZ) as half:
+    Outline(0, -1).right(10).up(thickness).line_by(2, 2).left(12).close()
+bore = half.revolve(Axis.Y)
 
-# Two slots on a diagonal. The round ends of the first start around the first place of
-# the grid, and those of the second stop around the third place.
+# The slots take the places on the diagonals. The middle stays closed.
+diagonals = [
+    (column, row)
+    for column in range(9)
+    for row in range(7)
+    if abs(column - 4) == abs(row - 3)
+]
+cross = [(3, 3), (5, 3), (4, 2), (4, 4)]
+grid = Rectangular(9, 7, x=pitch, y=pitch, centered=True, skip=diagonals + cross)
+model = board - bore.pattern(grid)
+
+# The first slot lies on a diagonal, and its round end starts around the first place of
+# the grid. The second one stops around the third place.
 to_center = (slot_length - slot_width) / 2 / sqrt(2)
 first = pitch + to_center
 second = 3 * pitch - to_center
-pair = Linear(2, x=second - first, y=second - first)
-with Sketch(board.top) as two_slots:
-    Slot(slot_length, slot_width).rotate(45).at(first, first).pattern(pair)
-slots = two_slots.extrude(through_all=True).pattern(Circular(4))
-model = (model - slots).chamfer(1, Edges.between(board.top, slots.side))
+
+# The slot has its chamfer in it. The wide part begins 1 mm above the board, and its
+# chamfer ends 1 mm below the top, where the slot has its own width.
+with Sketch(board.top) as narrow:
+    Slot(slot_length, slot_width).rotate(45).at(first, first)
+with Sketch(board.top) as wide:
+    Slot(slot_length + 2, slot_width + 2).rotate(45).at(first, first)
+rim = wide.extrude(2, centered=True)
+rim = rim.chamfer(1, Edges.between(rim.bottom, rim.side))
+slot = narrow.extrude(-thickness - 1) + rim
+
+two_slots = slot.pattern(Linear(2, x=second - first, y=second - first))
+model = model - two_slots.pattern(Circular(4))
 
 # For M8 inserts, 52 mm from the short sides and 136 mm from the long sides.
 x, y = width / 2 - 52, depth / 2 - 136
