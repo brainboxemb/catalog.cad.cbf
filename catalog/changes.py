@@ -49,7 +49,10 @@ def _models(files: Files) -> set[str]:
 
 def _versions(old: Files, new: Files) -> list[str]:
     one, two = (yaml.safe_load(files["snapshot.yml"]) for files in (old, new))
-    pairs = [("CBF", one["cbf"][:7], two["cbf"][:7])]
+    # An older output has only the commit.
+    pairs = [
+        ("CBF", *(made.get("cbf_version", made["cbf"][:7]) for made in (one, two)))
+    ]
     pairs += [
         (NAMES[program], one["programs"].get(program), version)
         for program, version in two["programs"].items()
