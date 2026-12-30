@@ -1,9 +1,9 @@
-"""Makes the output: the pages, pictures, commands and STEP files of all models.
+"""Makes the output: the pages, sources, pictures, commands and STEP files.
 
 It goes to the branch build/main, and not in the sources.
 
 ---
-architecture: [ARCH-OUTPUT-01]
+architecture: [ARCH-OUTPUT-01, ARCH-WORKSPACE-01]
 """
 
 import shutil
@@ -16,20 +16,25 @@ import yaml
 
 from catalog import measure
 from catalog.measure import Result
-from catalog.models import Model, cbf_commit
+from catalog.models import CATALOG, Model, Repository, cbf_commit, file_in
 from catalog.programs import NAMES, PROGRAMS
 
-CATALOG = "https://github.com/brainboxemb/catalog.cad.cbf"
 CBF = "https://github.com/brainboxemb/lib.py.cad.cbf"
 LISTS = {"waits_for_cbf": "Waits for CBF", "not_here_yet": "Not here yet"}
 Results = dict[str, dict[str, Result]]
 """The result of every model in every program, by their names."""
 
 
-def make(models: list[Model], build: Path, output: Path, commit: str) -> None:
+def make(
+    models: list[Model],
+    build: Path,
+    output: Path,
+    commits: dict[str, str],
+    repository: Repository = CATALOG,
+) -> None:
     """Make the output from what was measured in every program.
 
-    Links go to the sources at this commit of the catalog.
+    The first page names the commit of this repository, and of those that it uses.
     """
     shutil.rmtree(output, ignore_errors=True)
     results: Results = {}
@@ -48,11 +53,12 @@ def make(models: list[Model], build: Path, output: Path, commit: str) -> None:
                 # A model that was refused has no picture.
                 if (source / made).exists():
                     shutil.copyfile(source / made, target / kept)
+        shutil.copyfile(model.file, target / model.file.name)
         _write(target / "measured.yml", _yaml(_measured(mine)))
-        _write(target / "README.md", _page(model, mine, commit))
-    snapshot = _snapshot(results, commit)
+        _write(target / "README.md", _page(model, mine, repository))
+    snapshot = _snapshot(results, commits)
     _write(output / "snapshot.yml", _yaml(snapshot))
-    _write(output / "README.md", _overview(models, results, snapshot))
+    _write(output / "README.md", _overview(models, results, snapshot, repository))
 
 
 def _write(path: Path, text: str) -> None:
@@ -81,7 +87,7 @@ def _rounded(value: Any) -> Any:
     return round(value, 3) + 0.0 if isinstance(value, float) else value
 
 
-def _snapshot(results: Results, commit: str) -> dict[str, Any]:
+def _snapshot(results: Results, commits: dict[str, str]) -> dict[str, Any]:
     """Return when and with what this was made: the part that always changes."""
     seconds = {
         name: {program: round(result.seconds, 1) for program, result in mine.items()}
@@ -89,7 +95,7 @@ def _snapshot(results: Results, commit: str) -> dict[str, Any]:
     }
     return {
         "made": datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
-        "catalog": commit,
+        **commits,
         "cbf": cbf_commit(),
         "cbf_version": version("cbf"),
         "programs": {
@@ -100,15 +106,23 @@ def _snapshot(results: Results, commit: str) -> dict[str, Any]:
     }
 
 
-def _overview(models: list[Model], results: Results, snapshot: dict[str, Any]) -> str:
+def _overview(
+    models: list[Model],
+    results: Results,
+    snapshot: dict[str, Any],
+    repository: Repository,
+) -> str:
     commit, versions = snapshot["cbf"], snapshot["programs"]
     seconds = sum(sum(mine.values()) for mine in snapshot["seconds"].values())
-    sources = snapshot["catalog"]
+    sources = " and ".join(
+        f"[the {each.name}]({each.url}/tree/{snapshot[each.name]})"
+        for each in repository.all
+    )
     programs = " | ".join(f"{NAMES[p]} {versions[p]}" for p in PROGRAMS)
     lines = [
-        "# CBF catalog: all models",
+        f"# CBF {repository.name}: all models",
         "",
-        f"Made on {snapshot['made']} from [the catalog]({CATALOG}/tree/{sources}) "
+        f"Made on {snapshot['made']} from {sources} "
         f"with CBF [{snapshot['cbf_version']}]({CBF}/tree/{commit}). Building and "
         f"measuring took {seconds:.0f} seconds; see [snapshot.yml](snapshot.yml).",
         "",
@@ -124,10 +138,10 @@ def _overview(models: list[Model], results: Results, snapshot: dict[str, Any]) -
             for p in PROGRAMS
         )
         summary = " ".join(model.summary.split())
-        title = f"**[{model.header['title']}]({model.name}/README.md)**"
+        title = f"**[{model.title}]({model.name}/README.md)**"
         lines.append(f"| {title}<br>{summary} | {pictures} |")
     waiting = [
-        f"- [{model.header['title']}]({model.name}/README.md): {item}"
+        f"- [{model.title}]({model.name}/README.md): {item}"
         for model in models
         for item in model.header.get("waits_for_cbf", [])
     ]
@@ -138,16 +152,17 @@ def _overview(models: list[Model], results: Results, snapshot: dict[str, Any]) -
     return "\n".join(lines) + "\n"
 
 
-def _page(model: Model, results: dict[str, Result], commit: str) -> str:
+def _page(model: Model, results: dict[str, Result], repository: Repository) -> str:
     header = model.header
-    expected = header["expected"]
-    source = f"{CATALOG}/blob/{commit}/models/{model.name}/{model.file.name}"
+    source = f"[{model.file.name}]({model.file.name})"
+    if used := _used(model, repository):
+        source += f", which uses {', '.join(used)}"
     pictures = [
         "refused" if result.problem else f"![{NAMES[p]}]({p}.png)"
         for p, result in results.items()
     ]
     lines = [
-        f"# {header['title']}",
+        f"# {model.title}",
         "",
         model.summary,
         "",
@@ -167,10 +182,12 @@ def _page(model: Model, results: dict[str, Result], commit: str) -> str:
             for p, result in results.items()
         ),
         "",
-        f"**Where the expected values come from.** {expected['reason']}",
+        f"**Where the expected values come from.** {header['expected']['reason']}"
+        if "expected" in header
+        else "This model has no expected values yet.",
         "",
-        f"- Model: [{model.file.name}]({source})",
-        f"- Design: {header['source']}",
+        f"- Model: {source}",
+        *([f"- Design: {header['source']}"] if "source" in header else []),
         "- All models: [overview](../README.md)",
     ]
     for field, heading in LISTS.items():
@@ -179,8 +196,24 @@ def _page(model: Model, results: dict[str, Result], commit: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _used(model: Model, repository: Repository) -> list[str]:
+    """Return a link to the source of every model that this one imports."""
+    links = []
+    for name in sorted(model.imports):
+        for each in repository.all:
+            if file_in(each.models / name).is_file():
+                here = each is repository
+                start = ".." if here else f"{each.url}/blob/build/main"
+                place = "" if here else f" from the {each.name}"
+                links.append(f"[{name}.py]({start}/{name}/{name}.py){place}")
+                break
+    return links
+
+
 def _expected(model: Model) -> list[str]:
     """Return one row, or a row per program when they make another volume."""
+    if "expected" not in model.header:
+        return []
     if not isinstance(model.header["expected"]["volume"], dict):
         return [_row("Expected", model.header["expected"], "")]
     return [_row(f"Expected in {NAMES[p]}", model.expected(p), "") for p in PROGRAMS]

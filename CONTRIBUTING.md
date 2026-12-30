@@ -14,7 +14,7 @@
 | Place | What | Who makes it |
 | --- | --- | --- |
 | `main` | models with their expected values, tests, tools and documents | people |
-| [`build/main`](https://github.com/brainboxemb/catalog.cad.cbf/tree/build/main) | pictures, measurements, commands with answers, STEP files, and when and with which versions | GitHub, after every merge |
+| [`build/main`](https://github.com/brainboxemb/catalog.cad.cbf/tree/build/main) | pictures, measurements, commands with answers, STEP files, a copy of each source, and when and with which versions | GitHub, after every merge |
 
 `build/main` is replaced every time and has no history, so the repository stays small. Never
 change it by hand. [More about the output](docs/architecture/output.md).
@@ -58,8 +58,7 @@ The catalog uses [one fixed version](docs/architecture/fixed-version.md), so not
 by itself. To raise it, make a pull request:
 
 1. Read [the changelog of CBF](https://github.com/brainboxemb/lib.py.cad.cbf/blob/main/CHANGELOG.md),
-   above all *Change your model*. Change the commit of CBF in `pyproject.toml`, and the version in
-   the comment above it. Does CBF use newer images of the CAD
+   above all *Change your model*. Change the commit of CBF in `pyproject.toml`. Does CBF use newer images of the CAD
    programs, then change their version in `.github/workflows/check.yml` too. Does a model
    no longer work, then change only what it needs. Make this a commit of its own.
 2. GitHub builds, measures and draws **every** model again.

@@ -26,8 +26,8 @@ def read(folder: Path) -> Files:
 def describe(old: Files, new: Files) -> str:
     """Return the differences as Markdown.
 
-    The pages, the snapshot and the STEP files are left out: they hold a time or a
-    commit, so they differ every time.
+    The snapshot, the first page and the STEP files are left out: they hold a time or a
+    commit, so they differ every time. The pull request itself shows a changed source.
     """
     if not old:
         return "There is no earlier output on `build/main` to compare with.\n"

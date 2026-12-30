@@ -1,7 +1,7 @@
 """Checks the output with made-up results, and the output branch in a small repository.
 
 ---
-architecture: [ARCH-OUTPUT-01]
+architecture: [ARCH-OUTPUT-01, ARCH-WORKSPACE-01]
 """
 
 import json
@@ -13,10 +13,29 @@ import pytest
 
 from catalog import branch, changes, pages
 from catalog.measure import RESULT, Result
-from catalog.models import Model
+from catalog.models import Model, Repository, find
 from catalog.programs import PROGRAMS
 
 CUBE = {"solids": 1, "volume": 1000.0, "minimum": [0, 0, 0], "maximum": [10, 10, 10]}
+SOURCE = "from math import sqrt\n\nimport ball\n"
+
+
+def write(repository, sources):
+    """Write the files of some models."""
+    for name, text in sources.items():
+        (repository.models / name).mkdir(parents=True, exist_ok=True)
+        (repository.models / name / f"{name}.py").write_text(text, "utf-8")
+
+
+def pretend_to_measure(folder, name, result, commands="> box {}\n"):
+    """Write what measuring a model leaves, for every program."""
+    for program in PROGRAMS:
+        target = folder / name / program
+        target.mkdir(parents=True, exist_ok=True)
+        (target / RESULT).write_text(json.dumps(asdict(result)), "utf-8")
+        (target / "commands.txt").write_text(commands, "utf-8")
+        (target / "picture.png").write_bytes(b"PNG")
+    return folder
 
 
 @pytest.fixture
@@ -26,15 +45,13 @@ def make(tmp_path):
     def run(volume=1000.0, commands="> box {}\n", problem="", expects=1000.0):
         expected = {**CUBE, "volume": expects, "reason": "Calculated."}
         header = {"title": "Cube", "source": "none", "expected": expected}
-        model = Model(tmp_path / "cube", "A cube.", header)
-        for program in PROGRAMS:
-            folder = tmp_path / "measured" / "cube" / program
-            folder.mkdir(parents=True, exist_ok=True)
-            result = Result({**CUBE, "volume": volume}, problem, 1.5, "1.2.3")
-            (folder / RESULT).write_text(json.dumps(asdict(result)), "utf-8")
-            (folder / "commands.txt").write_text(commands, "utf-8")
-            (folder / "picture.png").write_bytes(b"PNG")
-        pages.make([model], tmp_path / "measured", tmp_path / "output", "abc")
+        repository = Repository("catalog", tmp_path / "catalog", "https://catalog")
+        write(repository, {"ball": "import cbf\n", "cube": SOURCE})
+        model = Model(repository.models / "cube", "A cube.", header)
+        result = Result({**CUBE, "volume": volume}, problem, 1.5, "1.2.3")
+        measured = pretend_to_measure(tmp_path / "measured", "cube", result, commands)
+        commits = {"catalog": "abc"}
+        pages.make([model], measured, tmp_path / "output", commits, repository)
         return changes.read(tmp_path / "output")
 
     return run
@@ -63,6 +80,57 @@ def test_a_page_shows_what_we_expect_in_each_program(make):
 
     assert "| Expected in SolidCraft | 1 | 990.000 |" in page.decode()
     assert "| Expected in MitCAD | 1 | 1,000.000 |" in page.decode()
+
+
+def test_the_source_is_beside_the_page(make):
+    """Makes the output of a cube that imports a ball. The source of the cube must be in
+    its folder, and the page must link to it and to the source of the ball. It must not
+    name what is no model, such as math.
+    """
+    files = make()
+
+    assert files["cube/cube.py"].decode() == SOURCE
+    line = "- Model: [cube.py](cube.py), which uses [ball.py](../ball/ball.py)\n"
+    assert line in files["cube/README.md"].decode()
+
+
+def test_the_workspace_gets_the_same_pages(tmp_path):
+    """Makes the output of a workspace that uses a catalog. Its model has no header, and
+    imports a ball from the catalog. The pages must name both repositories, link to the
+    ball in the output of the catalog, and say that no values are expected yet.
+    """
+    catalog = Repository("catalog", tmp_path / "one", "https://catalog")
+    workspace = Repository("workspace", tmp_path / "two", "https://workspace", catalog)
+    write(catalog, {"ball": "import cbf\n"})
+    write(workspace, {"cube": '"""A cube."""\n\nimport ball\n'})
+    measured = pretend_to_measure(tmp_path / "measured", "cube", Result(CUBE))
+    commits = {"workspace": "abc", "catalog": "def"}
+
+    output = tmp_path / "output"
+    pages.make(find(workspace), measured, output, commits, workspace)
+
+    first = (output / "README.md").read_text("utf-8")
+    page = (output / "cube" / "README.md").read_text("utf-8")
+    assert "# CBF workspace: all models" in first
+    assert "[the workspace](https://workspace/tree/abc)" in first
+    assert "[the catalog](https://catalog/tree/def)" in first
+    assert "# cube\n\nA cube." in page
+    link = "[ball.py](https://catalog/blob/build/main/ball/ball.py) from the catalog"
+    assert link in page
+    assert "no expected values yet" in page
+
+
+def test_a_typing_error_does_not_stop_the_other_models(tmp_path):
+    """Finds two models, and Python cannot read the first. Both must be found, so that
+    building shows the error of the first, and still builds the second.
+    """
+    workspace = Repository("workspace", tmp_path, "https://workspace")
+    write(workspace, {"bad": "model = (\n", "good": '"""Good."""\n'})
+
+    assert [(m.title, m.summary) for m in find(workspace)] == [
+        ("bad", ""),
+        ("good", "Good."),
+    ]
 
 
 def test_the_overview_shows_every_model_and_with_what_it_was_made(make):
