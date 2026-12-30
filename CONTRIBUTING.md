@@ -14,7 +14,7 @@
 | Place | What | Who makes it |
 | --- | --- | --- |
 | `main` | models with their expected values, tests, tools and documents | people |
-| [`build/main`](https://github.com/brainboxemb/catalog.cad.cbf/tree/build/main) | pictures, measurements, commands with answers, STEP files, and when and with which versions | GitHub, after every merge |
+| [`build/main`](https://github.com/brainboxemb/catalog.cad.cbf/tree/build/main) | pictures, measurements, commands with answers, STEP files, a copy of each source, and when and with which versions | GitHub, after every merge |
 
 `build/main` is replaced every time and has no history, so the repository stays small. Never
 change it by hand. [More about the output](docs/architecture/output.md).

@@ -1,4 +1,4 @@
-"""Makes the output: the pages, pictures, commands and STEP files of all models.
+"""Makes the output: the pages, sources, pictures, commands and STEP files.
 
 It goes to the branch build/main, and not in the sources.
 
@@ -28,7 +28,7 @@ Results = dict[str, dict[str, Result]]
 def make(models: list[Model], build: Path, output: Path, commit: str) -> None:
     """Make the output from what was measured in every program.
 
-    Links go to the sources at this commit of the catalog.
+    The first page names this commit of the catalog.
     """
     shutil.rmtree(output, ignore_errors=True)
     results: Results = {}
@@ -47,8 +47,9 @@ def make(models: list[Model], build: Path, output: Path, commit: str) -> None:
                 # A model that was refused has no picture.
                 if (source / made).exists():
                     shutil.copyfile(source / made, target / kept)
+        shutil.copyfile(model.file, target / model.file.name)
         _write(target / "measured.yml", _yaml(_measured(mine)))
-        _write(target / "README.md", _page(model, mine, commit))
+        _write(target / "README.md", _page(model, mine))
     snapshot = _snapshot(results, commit)
     _write(output / "snapshot.yml", _yaml(snapshot))
     _write(output / "README.md", _overview(models, results, snapshot))
@@ -136,10 +137,13 @@ def _overview(models: list[Model], results: Results, snapshot: dict[str, Any]) -
     return "\n".join(lines) + "\n"
 
 
-def _page(model: Model, results: dict[str, Result], commit: str) -> str:
+def _page(model: Model, results: dict[str, Result]) -> str:
     header = model.header
     expected = header["expected"]
-    source = f"{CATALOG}/blob/{commit}/models/{model.name}/{model.file.name}"
+    source = f"[{model.file.name}]({model.file.name})"
+    if model.uses:
+        used = ", ".join(f"[{name}.py](../{name}/{name}.py)" for name in model.uses)
+        source += f", which uses {used}"
     pictures = [
         "refused" if result.problem else f"![{NAMES[p]}]({p}.png)"
         for p, result in results.items()
@@ -167,7 +171,7 @@ def _page(model: Model, results: dict[str, Result], commit: str) -> str:
         "",
         f"**Where the expected values come from.** {expected['reason']}",
         "",
-        f"- Model: [{model.file.name}]({source})",
+        f"- Model: {source}",
         f"- Design: {header['source']}",
         "- All models: [overview](../README.md)",
     ]

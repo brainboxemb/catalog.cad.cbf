@@ -37,6 +37,18 @@ class Model:
     def file(self) -> Path:
         return file_in(self.folder)
 
+    @property
+    def uses(self) -> list[str]:
+        """The names of the other models that this file imports."""
+        imported = set()
+        for node in ast.walk(ast.parse(self.file.read_text("utf-8"))):
+            if isinstance(node, ast.Import):
+                imported |= {alias.name for alias in node.names}
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                imported.add(node.module)
+        folders = self.folder.parent
+        return sorted(name for name in imported if file_in(folders / name).is_file())
+
     def expected(self, program: str) -> dict[str, Any]:
         """Return what we expect in one program; only the volume can differ."""
         expected = self.header["expected"]

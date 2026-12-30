@@ -16,6 +16,7 @@ from catalog.models import Model
 from catalog.programs import PROGRAMS
 
 CUBE = {"solids": 1, "volume": 1000.0, "minimum": [0, 0, 0], "maximum": [10, 10, 10]}
+SOURCE = "from math import sqrt\n\nimport ball\n"
 
 
 @pytest.fixture
@@ -25,6 +26,9 @@ def make(tmp_path):
     def run(volume=1000.0, commands="> box {}\n", problem="", expects=1000.0):
         expected = {**CUBE, "volume": expects, "reason": "Calculated."}
         header = {"title": "Cube", "source": "none", "expected": expected}
+        for name, text in {"ball": "import cbf\n", "cube": SOURCE}.items():
+            (tmp_path / name).mkdir(exist_ok=True)
+            (tmp_path / name / f"{name}.py").write_text(text, "utf-8")
         model = Model(tmp_path / "cube", "A cube.", header)
         for program in PROGRAMS:
             folder = tmp_path / "measured" / "cube" / program
@@ -62,6 +66,18 @@ def test_a_page_shows_what_we_expect_in_each_program(make):
 
     assert "| Expected in SolidCraft | 1 | 990.000 |" in page.decode()
     assert "| Expected in MitCAD | 1 | 1,000.000 |" in page.decode()
+
+
+def test_the_source_is_beside_the_page(make):
+    """Makes the output of a cube that imports a ball. The source of the cube must be in
+    its folder, and the page must link to it and to the source of the ball. It must not
+    name what is no model, such as math.
+    """
+    files = make()
+
+    assert files["cube/cube.py"].decode() == SOURCE
+    line = "- Model: [cube.py](cube.py), which uses [ball.py](../ball/ball.py)\n"
+    assert line in files["cube/README.md"].decode()
 
 
 def test_the_overview_shows_every_model_and_with_what_it_was_made(make):
