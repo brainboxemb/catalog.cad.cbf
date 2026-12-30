@@ -29,21 +29,17 @@ class Repository:
     root: Path
     url: str
     uses: "Repository | None" = None
-    """Another repository, with models that the models here can import too."""
+    """Another repository. A model here can import its models, with a `proj.yml`."""
 
     @property
     def models(self) -> Path:
+        """Models can import each other from here; see ARCH-FOLDER-01."""
         return self.root / "models"
 
     @property
     def all(self) -> "list[Repository]":
         """This repository, and those that it uses."""
         return [self, *(self.uses.all if self.uses else [])]
-
-    @property
-    def model_path(self) -> list[Path]:
-        """Where models can import each other from; see ARCH-FOLDER-01."""
-        return [repository.models for repository in self.all]
 
 
 CATALOG = Repository("catalog", ROOT, "https://github.com/brainboxemb/catalog.cad.cbf")

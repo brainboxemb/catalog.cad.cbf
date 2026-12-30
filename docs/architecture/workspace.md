@@ -24,7 +24,12 @@ catalog as the repository that it uses. So these are the same in both:
 | --- | --- | --- |
 | Header | [complete](model-folder.md) | may be missing, or have only some fields |
 | Volume and size | must be as expected | compared only when the header has `expected` |
-| Import | models of the catalog | models of both |
+| Import | models of the catalog | models of the workspace, and those of the catalog with a `proj.yml` |
+
+**A model says itself that it uses the catalog**, in
+[`proj.yml`](https://github.com/brainboxemb/lib.py.cad.cbf/blob/main/docs/architecture/importing.md)
+beside it. The tools do not add the catalog for it. Otherwise a model without the file would build
+on GitHub, but not in CBF Editor.
 
 **Limit.** The workspace always takes the newest catalog. When you change `Repository` or `main`,
 change `workspace.py` there too.

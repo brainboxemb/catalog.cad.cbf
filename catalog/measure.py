@@ -50,7 +50,7 @@ def run(
     backend = PROGRAMS[program](on_message=messages.append)
     made_with = version(program)
     results = {}
-    with Forge(backend, model_path=repository.model_path) as forge:
+    with Forge(backend, model_path=repository.models) as forge:
         for model in models:
             target = folder / model.name / program
             shutil.rmtree(target, ignore_errors=True)
