@@ -7,6 +7,7 @@ architecture: [ARCH-OUTPUT-01, ARCH-WORKSPACE-01]
 import json
 import subprocess
 from dataclasses import asdict
+from importlib.metadata import version
 
 import pytest
 
@@ -141,6 +142,7 @@ def test_the_overview_shows_every_model_and_with_what_it_was_made(make):
     assert "[Cube](cube/README.md)" in page
     assert 'src="cube/solidcraft.png"' in page
     assert 'src="cube/mitcad.png"' in page
+    assert f"with CBF [{version('cbf')}]" in page
     assert "MitCAD 1.2.3" in page
 
 

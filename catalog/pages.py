@@ -8,6 +8,7 @@ architecture: [ARCH-OUTPUT-01, ARCH-WORKSPACE-01]
 
 import shutil
 from datetime import UTC, datetime
+from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
@@ -96,6 +97,7 @@ def _snapshot(results: Results, commits: dict[str, str]) -> dict[str, Any]:
         "made": datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
         **commits,
         "cbf": cbf_commit(),
+        "cbf_version": version("cbf"),
         "programs": {
             program: next(mine[program].version for mine in results.values())
             for program in PROGRAMS
@@ -121,8 +123,8 @@ def _overview(
         f"# CBF {repository.name}: all models",
         "",
         f"Made on {snapshot['made']} from {sources} "
-        f"with CBF [`{commit[:7]}`]({CBF}/tree/{commit}). Building and measuring took "
-        f"{seconds:.0f} seconds; see [snapshot.yml](snapshot.yml).",
+        f"with CBF [{snapshot['cbf_version']}]({CBF}/tree/{commit}). Building and "
+        f"measuring took {seconds:.0f} seconds; see [snapshot.yml](snapshot.yml).",
         "",
         f"| Model | {programs} |",
         "| --- |" + " --- |" * len(PROGRAMS),

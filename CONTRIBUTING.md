@@ -57,7 +57,8 @@ GitHub removes that branch when the pull request closes.
 The catalog uses [one fixed version](docs/architecture/fixed-version.md), so nothing happens
 by itself. To raise it, make a pull request:
 
-1. Change the commit of CBF in `pyproject.toml`. Does CBF use newer images of the CAD
+1. Read [the changelog of CBF](https://github.com/brainboxemb/lib.py.cad.cbf/blob/main/CHANGELOG.md),
+   above all *Change your model*. Change the commit of CBF in `pyproject.toml`. Does CBF use newer images of the CAD
    programs, then change their version in `.github/workflows/check.yml` too. Does a model
    no longer work, then change only what it needs. Make this a commit of its own.
 2. GitHub builds, measures and draws **every** model again.
