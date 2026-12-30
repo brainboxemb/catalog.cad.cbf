@@ -65,16 +65,24 @@ cross = [(3, 3), (5, 3), (4, 2), (4, 4)]
 grid = Rectangular(9, 7, x=pitch, y=pitch, centered=True, skip=diagonals + cross)
 model = board - bore.pattern(grid)
 
+# One slot with its chamfer in it. The wide part begins 1 mm above the board, and its
+# chamfer ends 1 mm below the top, where the slot has its own width.
+with Sketch(board.top) as narrow:
+    Slot(slot_length, slot_width).rotate(45)
+with Sketch(board.top) as wide:
+    Slot(slot_length + 2, slot_width + 2).rotate(45)
+rim = wide.extrude(2, centered=True)
+rim = rim.chamfer(1, Edges.between(rim.bottom, rim.side))
+slot = narrow.extrude(-thickness - 1) + rim
+
 # Two slots on a diagonal. The round ends of the first start around the first place of
-# the grid, and those of the second stop around the third place.
+# the grid, and those of the second stop around the third place. The pair goes around.
 to_center = (slot_length - slot_width) / 2 / sqrt(2)
 first = pitch + to_center
 second = 3 * pitch - to_center
 pair = Linear(2, x=second - first, y=second - first)
-with Sketch(board.top) as two_slots:
-    Slot(slot_length, slot_width).rotate(45).at(first, first).pattern(pair)
-slots = two_slots.extrude(through_all=True).pattern(Circular(4))
-model = (model - slots).chamfer(1, Edges.between(board.top, slots.side))
+two_slots = slot.move(first, first).pattern(pair)
+model = model - two_slots.pattern(Circular(4))
 
 # For M8 inserts, 52 mm from the short sides and 136 mm from the long sides.
 x, y = width / 2 - 52, depth / 2 - 136
