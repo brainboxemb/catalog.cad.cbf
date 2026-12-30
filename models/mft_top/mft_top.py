@@ -32,9 +32,11 @@ from cbf import (
     Axis,
     Box,
     Circular,
-    Countersink,
     Edges,
     Linear,
+    Outline,
+    Plane,
+    Rectangular,
     Sketch,
     Slot,
     Thread,
@@ -47,16 +49,21 @@ slot_length, slot_width = 104, 24
 board = Box(width, depth, thickness, anchor=Anchor.BOTTOM)
 board = board.chamfer(30, Edges.along(Axis.Z))
 
+# The outline of half a hole, with its chamfer of 1 mm, turned around its own axis.
+with Sketch(Plane.XZ) as half:
+    Outline(0, -1).right(10).up(thickness).line_by(2, 2).left(12).close()
+bore = half.revolve(Axis.Y)
+
 # The slots take the places on the diagonals. The middle stays closed.
-middle = [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]
-places = [
-    (column * pitch, row * pitch)
-    for column in range(-4, 5)
-    for row in range(-3, 4)
-    if abs(column) != abs(row) and (column, row) not in middle
+diagonals = [
+    (column, row)
+    for column in range(9)
+    for row in range(7)
+    if abs(column - 4) == abs(row - 3)
 ]
-# The countersink is the chamfer of 1 mm around every hole.
-model = board.hole(board.top, d=20, at=places, head=Countersink(22))
+cross = [(3, 3), (5, 3), (4, 2), (4, 4)]
+grid = Rectangular(9, 7, x=pitch, y=pitch, centered=True, skip=diagonals + cross)
+model = board - bore.pattern(grid)
 
 # Two slots on a diagonal. The round ends of the first start around the first place of
 # the grid, and those of the second stop around the third place.
