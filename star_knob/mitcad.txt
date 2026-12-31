@@ -1,0 +1,109 @@
+# > builds something    ? only asks something    < is the answer
+
+> document_close {"discard": true}
+< {"closed": true}
+
+> document_create {}
+< {"applied": true, "bodies": [], "failed_features": [], "path": null, "state": {"active_component": "C1", "bodies": 0, "components": 1, "display": {"isolated": [], "origin": false}, "features": 0, "marker": 0, "modified": false, "occurrences": 1, "redo": null, "redo_revision": null, "revision": 0, "undo": null, "undo_depth": 0, "units": {"angle": "deg", "length": "mm", "length_display": "decimal", "sketch_angle_decimals": 4, "sketch_angle_trim": false, "sketch_length_decimals": 4, "sketch_length_decimals_by_unit": {"cm": 4, "ft": 4, "in": 4, "km": 4, "m": 4, "mi": 4, "mil": 4, "mm": 4, "um": 4,... (700 characters, code 9e1be87e)
+
+> add_feature {"uid": "F1", "def": {"type": "sketch", "plane": "xy", "frame": {"origin": [0.0, 0.0, 0.0], "x_axis": [1.0, 0.0, 0.0], "y_axis": [0.0, 0.0, 1.0]}, "entities": [{"id": "p1", "type": "point", "at": [14.0, 0.0]}, {"id": "p2", "type": "point", "at": [14.0, 16.165247]}, {"id": "p3", "type": "point", "at": [27.0, 16.165247]}, {"id": "p4", "type": "point", "at": [27.0, 32.165247]}, {"id": "p5", "type": "point", "at": [0.0, 35.0]}, {"id": "p6", "type": "point", "at": [0.0, 0.0]}], "constraints": [], "dimensions": []}}
+< {"applied": true, "failed_features": [], "ran": 1, "result": {"error": null, "name": "Sketch1", "parameters": [], "recomputed": 1, "uid": "F1"}, "results": [{"error": null, "name": "Sketch1", "parameters": [], "recomputed": 1, "uid": "F1"}], "state": {"active_component": "C1", "bodies": 0, "components": 1, "display": {"isolated": [], "origin": false}, "features": 1, "marker": 1, "modified": true, "occurrences": 1, "redo": null, "redo_revision": null, "revision": 1, "undo": "Add Sketch1", "undo_depth": 1, "units": {"angle": "deg", "length": "mm", "length_display": "decimal", "sketch_angle_decim... (838 characters, code 907d4bb8)
+
+> sketch.add_line {"sketch": "F1", "start": "p6", "end": "p1"}
+< {"applied": true, "failed_features": [], "ran": 1, "result": {"constraints": [], "dimensions": [], "entities": ["c7"], "error": null, "inputs": {"end": "p1", "start": "p6"}, "made": ["c7"], "parameters": [], "recomputed": 1, "status": {"conflicts": [], "dof": 12, "fully_constrained": [], "redundant": []}, "step": "s1"}, "results": [{"constraints": [], "dimensions": [], "entities": ["c7"], "error": null, "inputs": {"end": "p1", "start": "p6"}, "made": ["c7"], "parameters": [], "recomputed": 1, "status": {"conflicts": [], "dof": 12, "fully_constrained": [], "redundant": []}, "step": "s1"}], "sta... (1200 characters, code 543c4b45)
+
+> sketch.add_line {"sketch": "F1", "start": "p1", "end": "p2"}
+< {"applied": true, "failed_features": [], "ran": 1, "result": {"constraints": [], "dimensions": [], "entities": ["c8"], "error": null, "inputs": {"end": "p2", "start": "p1"}, "made": ["c8"], "parameters": [], "recomputed": 1, "status": {"conflicts": [], "dof": 12, "fully_constrained": [], "redundant": []}, "step": "s2"}, "results": [{"constraints": [], "dimensions": [], "entities": ["c8"], "error": null, "inputs": {"end": "p2", "start": "p1"}, "made": ["c8"], "parameters": [], "recomputed": 1, "status": {"conflicts": [], "dof": 12, "fully_constrained": [], "redundant": []}, "step": "s2"}], "sta... (1200 characters, code abe99b17)
+
+> sketch.add_line {"sketch": "F1", "start": "p2", "end": "p3"}
+< {"applied": true, "failed_features": [], "ran": 1, "result": {"constraints": [], "dimensions": [], "entities": ["c9"], "error": null, "inputs": {"end": "p3", "start": "p2"}, "made": ["c9"], "parameters": [], "recomputed": 1, "status": {"conflicts": [], "dof": 12, "fully_constrained": [], "redundant": []}, "step": "s3"}, "results": [{"constraints": [], "dimensions": [], "entities": ["c9"], "error": null, "inputs": {"end": "p3", "start": "p2"}, "made": ["c9"], "parameters": [], "recomputed": 1, "status": {"conflicts": [], "dof": 12, "fully_constrained": [], "redundant": []}, "step": "s3"}], "sta... (1200 characters, code d2978b22)
+
+> sketch.add_line {"sketch": "F1", "start": "p3", "end": "p4"}
+< {"applied": true, "failed_features": [], "ran": 1, "result": {"constraints": [], "dimensions": [], "entities": ["c10"], "error": null, "inputs": {"end": "p4", "start": "p3"}, "made": ["c10"], "parameters": [], "recomputed": 1, "status": {"conflicts": [], "dof": 12, "fully_constrained": [], "redundant": []}, "step": "s4"}, "results": [{"constraints": [], "dimensions": [], "entities": ["c10"], "error": null, "inputs": {"end": "p4", "start": "p3"}, "made": ["c10"], "parameters": [], "recomputed": 1, "status": {"conflicts": [], "dof": 12, "fully_constrained": [], "redundant": []}, "step": "s4"}], ... (1204 characters, code 0e7ac8b9)
+
+> sketch.arc {"sketch": "F1", "start": "p4", "end": "p5", "mode": "three_point", "through": [13.5, 34.297138]}
+< {"applied": true, "failed_features": [], "ran": 1, "result": {"constraints": [], "dimensions": [], "entities": ["p12", "c11"], "error": null, "inputs": {"end": "p5", "start": "p4", "through": null}, "made": ["c11"], "parameters": [], "recomputed": 1, "status": {"conflicts": [], "dof": 13, "fully_constrained": [], "redundant": []}, "step": "s5"}, "results": [{"constraints": [], "dimensions": [], "entities": ["p12", "c11"], "error": null, "inputs": {"end": "p5", "start": "p4", "through": null}, "made": ["c11"], "parameters": [], "recomputed": 1, "status": {"conflicts": [], "dof": 13, "fully_cons... (1251 characters, code 93c81491)
+
+> sketch.add_line {"sketch": "F1", "start": "p5", "end": "p6"}
+< {"applied": true, "failed_features": [], "ran": 1, "result": {"constraints": [], "dimensions": [], "entities": ["c13"], "error": null, "inputs": {"end": "p6", "start": "p5"}, "made": ["c13"], "parameters": [], "recomputed": 1, "status": {"conflicts": [], "dof": 13, "fully_constrained": [], "redundant": []}, "step": "s6"}, "results": [{"constraints": [], "dimensions": [], "entities": ["c13"], "error": null, "inputs": {"end": "p6", "start": "p5"}, "made": ["c13"], "parameters": [], "recomputed": 1, "status": {"conflicts": [], "dof": 13, "fully_constrained": [], "redundant": []}, "step": "s6"}], ... (1204 characters, code b0107b44)
+
+    ? profiles {"sketch": "F1", "texts": true}
+    < {"result": [{"area": 709.451328, "box": [[0.0, 0.0], [27.0, 35.0]], "center": [11.184314, 19.693381], "component": "C1", "consumed": false, "outline": true, "region": "r{c7[c13,c8],c8[c7,c9],c9[c8,c10],c10[c9,c11],c11[c10,c13],c13[c11,c7]}", "sketch": "F1", "sketch_name": "Sketch1"}]}
+
+> add_feature {"uid": "F2", "def": {"type": "revolve", "extent": {"type": "full"}, "axis": {"origin": [0.0, 0.0, 0.0], "direction": [0.0, 0.0, 1.0]}, "profiles": [{"sketch": "F1", "region": "r{c7[c13,c8],c8[c7,c9],c9[c8,c10],c10[c9,c11],c11[c10,c13],c13[c11,c7]}"}], "operation": "new_body", "participants": []}}
+< {"applied": true, "failed_features": [], "ran": 1, "result": {"error": null, "name": "Revolve1", "parameters": [], "recomputed": 1, "uid": "F2"}, "results": [{"error": null, "name": "Revolve1", "parameters": [], "recomputed": 1, "uid": "F2"}], "state": {"active_component": "C1", "bodies": 1, "components": 1, "display": {"isolated": [], "origin": false}, "features": 2, "marker": 2, "modified": true, "occurrences": 1, "redo": null, "redo_revision": null, "revision": 8, "undo": "Add Revolve1", "undo_depth": 8, "units": {"angle": "deg", "length": "mm", "length_display": "decimal", "sketch_angle_de... (841 characters, code 6377b272)
+
+    ? bodies {}
+    < {"result": [{"component": "C1", "kind": "solid", "name": "Body1", "uid": "F2.b0"}]}
+
+    ? bodies {"properties": true}
+    < {"result": [{"area": 8741.992811, "bbox": {"max": [27.0, 27.0, 35.0], "min": [-27.0, -27.0, 0.0]}, "center": [0.0, 0.0, 21.538959], "component": "C1", "edges": 8, "faces": 5, "kind": "solid", "name": "Body1", "uid": "F2.b0", "volume": 49855.355413}]}
+
+    ? faces {"body": "F2.b0"}
+    < {"result": [{"area": 615.75216, "names": ["F2:side(c7[c13,c8])"], "surface": "plane"}, {"area": 1421.969379, "names": ["F2:side(c8[c7,c9])"], "surface": "cylinder"}, {"area": 1674.468884, "names": ["F2:side(c9[c8,c10])"], "surface": "plane"}, {"area": 2714.336053, "names": ["F2:side(c10[c9,c11])"], "surface": "cylinder"}, {"area": 2315.466335, "names": ["F2:side(c11[c10,c13])"], "surface": "sphere"}]}
+
+    ? edge_continuity {"bodies": [{"body": "F2.b0"}], "angle": 1}
+    < {"result": {"angle": 1.0, "counts": {"g0": 4, "g1": 0, "g2": 3, "none": 0, "unmeasured": 0}, "curvature": 2.0, "edges": [{"angle": 90.0, "angle_at": [14.0, 0.0, 0.0], "body": "F2.b0", "class": "g0", "curvature": 0.0, "curvature_at": [0.0, 0.0, 0.0], "curvature_percent": 0.0, "edge": "E{F2:side(c7[c13,c8])|F2:side(c8[c7,c9])}", "gap": 0.0, "gap_at": [14.0, 0.0, 0.0], "name": "Body1", "points": [[14.0, 0.0, 0.0], [12.934313, 5.357568, 0.0], [9.899495, 9.899495, 0.0], [5.357568, 12.934313, 0.0], [0.0, 14.0, 0.0], [-5.357568, 12.934313, 0.0], [-9.899495, 9.899495, 0.0], [-12.934313, 5.357568, 0.0]... (5835 characters, code 653a4a73)
+
+    ? edges {"body": "F2.b0", "geometry": true}
+    < {"result": [{"bbox": {"max": [14.0, 14.0, 0.0], "min": [-14.0, -14.0, 0.0]}, "center": [0.0, 0.0, 0.0], "curve": "circle", "end": [14.0, 0.0, 0.0], "length": 87.964594, "name": "E{F2:side(c7[c13,c8])|F2:side(c8[c7,c9])}", "normal": [0.0, 0.0, 1.0], "radius": 14.0, "start": [14.0, 0.0, 0.0]}, {"bbox": {"max": [14.0, 14.0, 16.165247], "min": [-14.0, -14.0, 16.165247]}, "center": [0.0, 0.0, 16.165247], "curve": "circle", "end": [14.0, 0.0, 16.165247], "length": 87.964594, "name": "E{F2:side(c8[c7,c9])|F2:side(c9[c8,c10])}", "normal": [0.0, 0.0, 1.0], "radius": 14.0, "start": [14.0, 0.0, 16.165247... (2092 characters, code 85d52885)
+
+    ? tangent_chains {"body": "F2.b0"}
+    < {"result": {"chains": [], "kind": "edges"}}
+
+> add_feature {"uid": "F3", "def": {"type": "fillet", "body": "F2.b0", "edges": ["E{F2:side(c8[c7,c9])|F2:side(c9[c8,c10])}"], "radius": 2.0}}
+< {"applied": true, "failed_features": [], "ran": 1, "result": {"error": null, "name": "Fillet1", "parameters": ["d1"], "recomputed": 1, "uid": "F3"}, "results": [{"error": null, "name": "Fillet1", "parameters": ["d1"], "recomputed": 1, "uid": "F3"}], "state": {"active_component": "C1", "bodies": 1, "components": 1, "display": {"isolated": [], "origin": false}, "features": 3, "marker": 3, "modified": true, "occurrences": 1, "redo": null, "redo_revision": null, "revision": 9, "undo": "Add Fillet1", "undo_depth": 9, "units": {"angle": "deg", "length": "mm", "length_display": "decimal", "sketch_ang... (846 characters, code 1d8783f6)
+
+    ? bodies {"properties": true}
+    < {"result": [{"area": 8668.262663, "bbox": {"max": [27.0, 27.0, 35.0], "min": [-27.0, -27.0, 0.0]}, "center": [0.0, 0.0, 21.529885], "component": "C1", "edges": 10, "faces": 6, "kind": "solid", "name": "Body1", "uid": "F2.b0", "volume": 49933.274351}]}
+
+    ? faces {"body": "F2.b0"}
+    < {"result": [{"area": 1246.04019, "names": ["F2:side(c8[c7,c9])"], "surface": "cylinder"}, {"area": 290.6946, "names": ["F3:fillet(E{F2:side(c8[c7,c9])|F2:side(c9[c8,c10])})"], "surface": "torus"}, {"area": 615.75216, "names": ["F2:side(c7[c13,c8])"], "surface": "plane"}, {"area": 1485.973325, "names": ["F2:side(c9[c8,c10])"], "surface": "plane"}, {"area": 2714.336053, "names": ["F2:side(c10[c9,c11])"], "surface": "cylinder"}, {"area": 2315.466335, "names": ["F2:side(c11[c10,c13])"], "surface": "sphere"}]}
+
+    ? faces {"body": "F2.b0"}
+    < {"result": [{"area": 1246.04019, "names": ["F2:side(c8[c7,c9])"], "surface": "cylinder"}, {"area": 290.6946, "names": ["F3:fillet(E{F2:side(c8[c7,c9])|F2:side(c9[c8,c10])})"], "surface": "torus"}, {"area": 615.75216, "names": ["F2:side(c7[c13,c8])"], "surface": "plane"}, {"area": 1485.973325, "names": ["F2:side(c9[c8,c10])"], "surface": "plane"}, {"area": 2714.336053, "names": ["F2:side(c10[c9,c11])"], "surface": "cylinder"}, {"area": 2315.466335, "names": ["F2:side(c11[c10,c13])"], "surface": "sphere"}]}
+
+    ? edge_continuity {"bodies": [{"body": "F2.b0"}], "angle": 1}
+    < {"result": {"angle": 1.0, "counts": {"g0": 3, "g1": 2, "g2": 4, "none": 0, "unmeasured": 0}, "curvature": 2.0, "edges": [{"angle": 0.0, "angle_at": [14.0, 0.0, 0.0], "body": "F2.b0", "class": "g2", "curvature": 0.0, "curvature_at": [14.0, 0.0, 0.0], "curvature_percent": 0.0, "edge": "E{F2:side(c8[c7,c9])|F2:side(c8[c7,c9])}", "gap": 0.0, "gap_at": [14.0, 0.0, 0.0], "name": "Body1", "points": [[14.0, 0.0, 0.0], [14.0, 0.0, 0.885328], [14.0, 0.0, 1.770656], [14.0, 0.0, 2.655984], [14.0, 0.0, 3.541312], [14.0, 0.0, 4.42664], [14.0, 0.0, 5.311968], [14.0, 0.0, 6.197295], [14.0, 0.0, 7.082623], [14... (7674 characters, code 0083771e)
+
+    ? edges {"body": "F2.b0", "geometry": true}
+    < {"result": [{"bbox": {"max": [14.0, 0.0, 14.165247], "min": [14.0, 0.0, 0.0]}, "curve": "line", "end": [14.0, 0.0, 14.165247], "length": 14.165247, "name": "E{F2:side(c8[c7,c9])|F2:side(c8[c7,c9])}", "start": [14.0, 0.0, 0.0]}, {"bbox": {"max": [14.0, 14.0, 14.165247], "min": [-14.0, -14.0, 14.165247]}, "center": [0.0, 0.0, 14.165247], "curve": "circle", "end": [14.0, 0.0, 14.165247], "length": 87.964594, "name": "E{F2:side(c8[c7,c9])|F3:fillet(E{F2:side(c8[c7,c9])|F2:side(c9[c8,c10])})}", "normal": [0.0, 0.0, 1.0], "radius": 14.0, "start": [14.0, 0.0, 14.165247]}, {"bbox": {"max": [14.0, 14.0... (2844 characters, code 2f8d68e8)
+
+    ? tangent_chains {"body": "F2.b0"}
+    < {"result": {"chains": [], "kind": "edges"}}
+
+> add_feature {"uid": "F4", "def": {"type": "chamfer", "body": "F2.b0", "edges": ["E{F2:side(c7[c13,c8])|F2:side(c8[c7,c9])}"], "size": {"type": "equal_distance", "distance": 1.0}}}
+< {"applied": true, "failed_features": [], "ran": 1, "result": {"error": null, "name": "Chamfer1", "parameters": ["d2"], "recomputed": 1, "uid": "F4"}, "results": [{"error": null, "name": "Chamfer1", "parameters": ["d2"], "recomputed": 1, "uid": "F4"}], "state": {"active_component": "C1", "bodies": 1, "components": 1, "display": {"isolated": [], "origin": false}, "features": 4, "marker": 4, "modified": true, "occurrences": 1, "redo": null, "redo_revision": null, "revision": 10, "undo": "Add Chamfer1", "undo_depth": 10, "units": {"angle": "deg", "length": "mm", "length_display": "decimal", "sketc... (851 characters, code d51ced77)
+
+    ? faces {"body": "F2.b0"}
+    < {"result": [{"area": 1158.075596, "names": ["F2:side(c8[c7,c9])"], "surface": "cylinder"}, {"area": 119.957839, "names": ["F4:chamfer(E{F2:side(c7[c13,c8])|F2:side(c8[c7,c9])})"], "surface": "cone"}, {"area": 290.6946, "names": ["F3:fillet(E{F2:side(c8[c7,c9])|F2:side(c9[c8,c10])})"], "surface": "torus"}, {"area": 530.929158, "names": ["F2:side(c7[c13,c8])"], "surface": "plane"}, {"area": 1485.973325, "names": ["F2:side(c9[c8,c10])"], "surface": "plane"}, {"area": 2714.336053, "names": ["F2:side(c10[c9,c11])"], "surface": "cylinder"}, {"area": 2315.466335, "names": ["F2:side(c11[c10,c13])"], "... (621 characters, code 24505d1a)
+
+> add_feature {"uid": "F5", "def": {"type": "cylinder", "plane": {"origin": [0.0, 0.0, 0.0], "normal": [0.0, 0.0, 1.0], "x_axis": [1.0, 0.0, 0.0]}, "center": [0.0, 0.0], "diameter": 10.0, "height": 20.0, "symmetric": false, "operation": "new_body", "participants": []}}
+< {"applied": true, "failed_features": [], "ran": 1, "result": {"error": null, "name": "Cylinder1", "parameters": ["d3", "d4"], "recomputed": 1, "uid": "F5"}, "results": [{"error": null, "name": "Cylinder1", "parameters": ["d3", "d4"], "recomputed": 1, "uid": "F5"}], "state": {"active_component": "C1", "bodies": 2, "components": 1, "display": {"isolated": [], "origin": false}, "features": 5, "marker": 5, "modified": true, "occurrences": 1, "redo": null, "redo_revision": null, "revision": 11, "undo": "Add Cylinder1", "undo_depth": 11, "units": {"angle": "deg", "length": "mm", "length_display": "d... (866 characters, code 41083c24)
+
+> add_feature {"uid": "F6", "def": {"type": "combine", "target": "F2.b0", "tools": ["F5.b0"], "operation": "cut", "keep_tools": false, "new_component": false}}
+< {"applied": true, "failed_features": [], "ran": 1, "result": {"error": null, "name": "Combine1", "parameters": [], "recomputed": 1, "uid": "F6"}, "results": [{"error": null, "name": "Combine1", "parameters": [], "recomputed": 1, "uid": "F6"}], "state": {"active_component": "C1", "bodies": 1, "components": 1, "display": {"isolated": [], "origin": false}, "features": 6, "marker": 6, "modified": true, "occurrences": 1, "redo": null, "redo_revision": null, "revision": 12, "undo": "Add Combine1", "undo_depth": 12, "units": {"angle": "deg", "length": "mm", "length_display": "decimal", "sketch_angle_... (843 characters, code e025ef9e)
+
+    ? bodies {}
+    < {"result": [{"component": "C1", "kind": "solid", "name": "Body1", "uid": "F2.b0"}]}
+
+> add_feature {"uid": "F7", "def": {"type": "cylinder", "plane": {"origin": [0.0, 39.0, 0.0], "normal": [0.0, 0.0, 1.0], "x_axis": [1.0, 0.0, 0.0]}, "center": [0.0, 0.0], "diameter": 34.0, "height": 40.0, "symmetric": false, "operation": "cut", "participants": ["F2.b0"]}}
+< {"applied": true, "failed_features": [], "ran": 1, "result": {"error": null, "name": "Cylinder2", "parameters": ["d5", "d6"], "recomputed": 1, "uid": "F7"}, "results": [{"error": null, "name": "Cylinder2", "parameters": ["d5", "d6"], "recomputed": 1, "uid": "F7"}], "state": {"active_component": "C1", "bodies": 1, "components": 1, "display": {"isolated": [], "origin": false}, "features": 7, "marker": 7, "modified": true, "occurrences": 1, "redo": null, "redo_revision": null, "revision": 13, "undo": "Add Cylinder2", "undo_depth": 13, "units": {"angle": "deg", "length": "mm", "length_display": "d... (866 characters, code 20961a06)
+
+    ? bodies {}
+    < {"result": [{"component": "C1", "kind": "solid", "name": "Body1", "uid": "F2.b0"}]}
+
+> add_feature {"uid": "F8", "def": {"type": "circular_pattern", "objects": {"type": "features", "features": ["F7"]}, "compute": "identical", "axis": {"origin": [0.0, 0.0, 0.0], "direction": [0.0, 0.0, 1.0]}, "quantity": 6, "angle": 6.283185}}
+< {"applied": true, "failed_features": [], "ran": 1, "result": {"error": null, "name": "CircularPattern1", "parameters": ["d7", "d8"], "recomputed": 1, "uid": "F8"}, "results": [{"error": null, "name": "CircularPattern1", "parameters": ["d7", "d8"], "recomputed": 1, "uid": "F8"}], "state": {"active_component": "C1", "bodies": 1, "components": 1, "display": {"isolated": [], "origin": false}, "features": 8, "marker": 8, "modified": true, "occurrences": 1, "redo": null, "redo_revision": null, "revision": 14, "undo": "Add CircularPattern1", "undo_depth": 14, "units": {"angle": "deg", "length": "mm",... (887 characters, code be26a00e)
+
+    ? bodies {}
+    < {"result": [{"component": "C1", "kind": "solid", "name": "Body1", "uid": "F2.b0"}]}
+
+    ? bodies {}
+    < {"result": [{"component": "C1", "kind": "solid", "name": "Body1", "uid": "F2.b0"}]}
+
+    ? materials {}
+    < {"result": [{"appearance": "steel_satin", "appearances": ["steel_satin"], "bodies": [], "built_in": true, "class": "metal", "class_fixed": false, "components": [], "cuts_like": "Steel 1040", "density": 7.85, "display_color": [0.705882, 0.721569, 0.745098], "id": "steel", "machining": {"group": "steel_1040"}, "name": "Steel", "properties": {"elongation": 21.0, "max_service_temperature": 400.0, "poissons_ratio": 0.3, "specific_heat": 470.0, "tensile_strength": 399.895923, "thermal_conductivity": 50.0, "thermal_expansion": 11.0, "yield_strength": 248.211263, "youngs_modulus": 199947.961502}, "ref... (17239 characters, code 71fb4cc4)
+
+    ? instances {"properties": true}
+    < {"result": [{"area": 8597.8002, "bbox": {"max": [27.0, 25.141026, 35.0], "min": [-27.0, -25.141026, 0.0]}, "body": "F2.b0", "center": [0.0, 0.0, 21.539916], "component": "C1", "component_name": "Component1", "name": "Body1", "occurrence": "Component1:1", "path": ["O1"], "transform": [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0], [0.0, 0.0, 0.0, 1.0]], "visible": true, "volume": 41762.777832}]}

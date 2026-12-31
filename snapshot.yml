@@ -1,0 +1,10 @@
+made: 2026-12-31 07:52 UTC
+catalog: c018f52cf23bdaf953068759806793c6f58a17b5
+cbf: 36eb2e3a441817458b72d44e222a5dbce93a23fb
+cbf_version: 0.3.0.dev6+g36eb2e3
+programs: {solidcraft: 0.77.0, mitcad: 0.98.0}
+seconds:
+  mft_top: {solidcraft: 1.5, mitcad: 0.6}
+  star_knob: {solidcraft: 0.7, mitcad: 0.3}
+  star_knob_luxury: {solidcraft: 6.2, mitcad: 2.0}
+  wall_hook: {solidcraft: 1.1, mitcad: 0.4}
